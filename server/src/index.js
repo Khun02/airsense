@@ -10,6 +10,7 @@ import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
 import dashboard from './routes/dashboard.js';
 import ai from './routes/ai.js';
+import { collectIfDue, startCollector, status as liveStatus } from './collector.js';
 
 const app = express();
 app.set('trust proxy', 1); // behind Render's proxy: real client IP + HTTPS
@@ -45,6 +46,16 @@ app.get('/api/ready', async (_req, res) => {
   }
 });
 
+// Live readings: a free pinger (cron-job.org) or GitHub calls this every 10 minutes. It wakes the
+// server and saves a new reading only when the last one is 30 minutes old, so extra calls are harmless.
+app.get('/api/collect', async (_req, res) => {
+  try {
+    res.json({ ok: true, ...(await collectIfDue()), ...liveStatus });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: e.message, ...liveStatus });
+  }
+});
+
 app.get('/api/stream', stream); // real-time channel (Server-Sent Events)
 
 app.use('/api', requireKey);
@@ -52,7 +63,7 @@ app.post('/api/auth/check', (_req, res) => res.json({ ok: true })); // only reac
 app.use('/api/sites', sites);
 app.use('/api/readings', readings);
 app.use('/api/alerts', alerts);
-app.use('/api/dashboard', dashboard);
+app.use('/api/dashboard', (_req, _res, next) => { collectIfDue().catch(() => {}); next(); }, dashboard); // a visitor also triggers a due reading
 app.use('/api/ai', aiLimit, ai);
 
 app.use((err, req, res, _next) => {
@@ -64,4 +75,7 @@ app.use((err, req, res, _next) => {
 });
 
 const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`AirSense API on http://localhost:${port}`));
+app.listen(port, () => {
+  console.log(`AirSense API on http://localhost:${port}`);
+  startCollector();
+});
