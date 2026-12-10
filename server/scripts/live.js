@@ -6,6 +6,8 @@ const API = (process.env.API || 'https://airsense-api-6drv.onrender.com/api').re
 const LAT = process.env.LAT || '10.5208';   // Danao City, Cebu (approx.)
 const LON = process.env.LON || '124.0272';
 const dry = process.argv.includes('--dry');
+const KEY = process.env.DEVICE_KEY || ''; // the server's DEVICE_KEY (sent as the x-api-key header)
+if (!dry && !KEY) throw new Error('DEVICE_KEY is not set. See the setup steps.');
 
 async function getJson(url, tries = 4) {
   for (let i = 1; i <= tries; i++) {
@@ -39,8 +41,8 @@ const sites = await getJson(`${API}/sites`);
 for (const s of sites) {
   const res = await fetch(`${API}/readings`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+    headers: { 'Content-Type': 'application/json', 'x-api-key': KEY },
+      body: JSON.stringify({
       site_id: s.site_id, temperature, humidity, air_quality: Math.round(air_quality),
       source: 'device', notes: 'Open-Meteo regional data for Danao City',
     }),
