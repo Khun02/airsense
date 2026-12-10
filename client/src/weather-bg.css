@@ -48,11 +48,11 @@
 @keyframes wx-beam { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
 /* ---------- Moon, stars, shooting stars ---------- */
-.wx-moon { position: absolute; top: 12vh; right: 13vw; width: 0; height: 0; }
+.wx-moon { position: absolute; top: 14vh; right: 11vw; width: 0; height: 0; }
 .wx-moon > * { position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%; }
-.wx-moon-glow { width: 56vmin; height: 56vmin; animation: wx-breathe 18s ease-in-out infinite;
+.wx-moon-glow { width: 70vmin; height: 70vmin; animation: wx-breathe 18s ease-in-out infinite;
   background: radial-gradient(circle, rgba(255, 255, 255, .7) 0%, rgba(235, 240, 255, .32) 25%, rgba(235, 240, 255, 0) 65%); }
-.wx-moon-disc { width: 14vmin; height: 14vmin; box-shadow: 0 0 34px 8px rgba(255, 255, 255, .75);
+.wx-moon-disc { width: 17vmin; height: 17vmin; box-shadow: 0 0 34px 8px rgba(255, 255, 255, .75);
   background:
     radial-gradient(circle at 30% 38%, rgba(160, 170, 195, .35) 0 9%, transparent 10%),
     radial-gradient(circle at 62% 30%, rgba(160, 170, 195, .28) 0 6%, transparent 7%),
@@ -70,6 +70,9 @@
 .wx-cloud svg { display: block; width: 100%; height: auto; fill: rgb(var(--cloud)); animation: wx-bob var(--bob, 12s) ease-in-out infinite alternate;
   filter: blur(1.1px) drop-shadow(0 8px 14px rgba(var(--shade), .22)); }
 .wx-cloud .wx-shade { fill: rgba(var(--shade), .14); }
+/* A few clouds float gently in the open area on the right instead of drifting off-screen */
+.wx-anchor { animation: wx-float ease-in-out infinite alternate; }
+@keyframes wx-float { from { transform: translate3d(-5vw, 0, 0); } to { transform: translate3d(7vw, 0, 0); } }
 @keyframes wx-drift { from { transform: translate3d(-68vw, 0, 0); } to { transform: translate3d(108vw, 0, 0); } }
 @keyframes wx-bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
 

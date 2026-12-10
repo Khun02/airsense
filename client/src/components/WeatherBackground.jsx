@@ -115,6 +115,7 @@ export default function WeatherBackground() {
     const r = rand(42);
     const speed = scene.fast ? 0.82 : 1;
     const spread = 105 + Math.abs(scene.dx) * 0.56; // rain drifts sideways, so start some drops past the edge
+    const lf = () => (r() < 0.4 ? 62 + r() * (spread - 67) : -5 + r() * spread); // 40% of drops fall on the right side
     return {
       clouds: Array.from({ length: scene.clouds }, (_, i) => {
         const L = LAYERS[i % 5 < 2 ? 0 : i % 5 < 4 ? 1 : 2];
@@ -124,24 +125,28 @@ export default function WeatherBackground() {
           dur, delay: -(((i + r() * 0.7) / scene.clouds) * dur), bob: 9 + r() * 8, // spread evenly along the sky
         };
       }),
+      anchors: Array.from({ length: scene.clouds > 0 ? clamp(Math.round(scene.clouds / 3), 1, 3) : 0 }, (_, i) => ({
+        v: Math.floor(r() * 3), flip: r() > 0.5, left: 60 + i * 12 + r() * 6, top: 4 + i * 20 + r() * 8,
+        w: 24 + r() * 14, op: 0.8 + r() * 0.18, dur: 28 + r() * 20, delay: -(r() * 30), bob: 9 + r() * 6,
+      })),
       drops: Array.from({ length: scene.rain }, (_, i) => {
         const near = i % 5 < 2;
         return near
-          ? { near, left: -5 + r() * spread, h: 40 + r() * 34, dur: (0.7 + r() * 0.35) * speed, delay: -(r() * 2), op: 0.5 + r() * 0.4 }
-          : { near, left: -5 + r() * spread, h: 14 + r() * 16, dur: (1.1 + r() * 0.5) * speed, delay: -(r() * 2), op: 0.35 + r() * 0.35 };
+          ? { near, left: lf(), h: 40 + r() * 34, dur: (0.7 + r() * 0.35) * speed, delay: -(r() * 2), op: 0.5 + r() * 0.4 }
+          : { near, left: lf(), h: 14 + r() * 16, dur: (1.1 + r() * 0.5) * speed, delay: -(r() * 2), op: 0.35 + r() * 0.35 };
       }),
       splashes: Array.from({ length: scene.rain >= 80 ? 16 : 0 }, () => ({ left: r() * 100, dur: 1.2 + r() * 1.2, delay: -(r() * 2.4) })),
       stars: Array.from({ length: scene.stars }, () => ({
-        left: r() * 100, top: r() * 72, dur: 3 + r() * 6, delay: -(r() * 8), size: 1 + r() * 2.1,
+        left: r() < 0.4 ? 62 + r() * 38 : r() * 100, top: r() * 72, dur: 3 + r() * 6, delay: -(r() * 8), size: 1 + r() * 2.1,
       })),
     };
   }, [sceneKey]); // eslint-disable-line
 
   if (!scene) return null;
   const sky = scene.night ? 'night' : scene.kind;
-  // the sun crosses the sky from east to west; the moon stays put
+  // the sun crosses the right-hand side of the screen (the empty area beside the cards); the moon stays put
   const p = clamp((wx.hour - 6) / 12, 0, 1);
-  const sunPos = { left: 14 + p * 72 + 'vw', top: 12 + 24 * (1 - Math.sin(p * Math.PI)) + 'vh' };
+  const sunPos = { left: 58 + p * 32 + 'vw', top: 14 + 22 * (1 - Math.sin(p * Math.PI)) + 'vh' };
 
   return (
     <div className={`wx-root wx-${sky} wx-k-${scene.kind}${scene.night ? ' is-night' : ''}`} aria-hidden="true">
@@ -166,6 +171,14 @@ export default function WeatherBackground() {
         {scene.fog && <div className="wx-haze" />}
         {scene.fog && [0, 1, 2, 3].map((i) => <div key={'f' + i} className={`wx-fog wx-fog-${i}`} />)}
 
+        {parts.anchors.map((c, i) => (
+          <div key={'a' + i} className="wx-cloud wx-anchor" style={{ left: c.left + 'vw', top: c.top + '%', width: c.w + 'vw', opacity: c.op, animationDuration: c.dur + 's', animationDelay: c.delay + 's', '--bob': c.bob + 's' }}>
+            <svg viewBox="0 0 200 80" focusable="false" style={{ scale: c.flip ? '-1 1' : '1 1' }}>
+              <g>{SHAPES[c.v]}</g>
+              <ellipse className="wx-shade" cx="100" cy="67" rx="82" ry="8" />
+            </svg>
+          </div>
+        ))}
         {parts.clouds.map((c, i) => (
           <div key={'c' + i} className="wx-cloud" style={{ top: c.top + '%', width: c.w + 'vw', opacity: c.op, animationDuration: c.dur + 's', animationDelay: c.delay + 's', '--bob': c.bob + 's' }}>
             <svg viewBox="0 0 200 80" focusable="false" style={{ scale: c.flip ? '-1 1' : '1 1' }}>
@@ -189,7 +202,7 @@ export default function WeatherBackground() {
               <div className="wx-flash" />
               <svg className="wx-bolt" viewBox="0 0 40 200"><polyline points="26,0 14,62 28,66 8,138 22,142 4,200" /></svg>
             </div>
-            <div className="wx-strike" style={{ '--d': '17s', '--dl': '-7s', '--bx': '26%' }}>
+            <div className="wx-strike" style={{ '--d': '17s', '--dl': '-7s', '--bx': '56%' }}>
               <div className="wx-flash" />
               <svg className="wx-bolt" viewBox="0 0 40 200"><polyline points="22,0 30,56 16,60 32,128 18,132 28,200" /></svg>
             </div>
