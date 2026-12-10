@@ -1,70 +1,116 @@
-/* Subtle live-weather background. Sits behind everything; all the page content is lifted above it. */
+/* Live weather background. Sits behind everything; page content is lifted above it. */
 .wx-root { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 #root > :not(.wx-root) { position: relative; z-index: 1; }
 
-/* Skies cross-fade when the weather changes */
-.wx-sky { position: absolute; inset: 0; opacity: 0; transition: opacity 4s ease; }
+/* ---------- Skies (cross-fade when the weather changes) ---------- */
+.wx-sky, .wx-tint { position: absolute; inset: 0; transition: opacity 4s ease; }
+.wx-sky { opacity: 0; }
 .wx-sky.on { opacity: 1; }
-.wx-sky-clear { background: linear-gradient(180deg, #d9ecf3 0%, #e8f1ee 45%, #f3f1e4 100%); }
-.wx-sky-cloud { background: linear-gradient(180deg, #d5dfe3 0%, #e1e8e8 55%, #e8ecea 100%); }
-.wx-sky-rain  { background: linear-gradient(180deg, #c9d7de 0%, #d7e1e5 55%, #e0e8ea 100%); }
-.wx-sky-fog   { background: linear-gradient(180deg, #dfe5e5 0%, #e7ebea 60%, #eef0ee 100%); }
-.wx-sky-night { background: linear-gradient(180deg, #bcc7da 0%, #cfd8e5 55%, #dde4ec 100%); }
+.wx-sky-clear { background: linear-gradient(180deg, #8cc7ec 0%, #bfe2f2 42%, #e9f2e6 78%, #f6f0d6 100%); }
+.wx-sky-cloud { background: linear-gradient(180deg, #a3b6c3 0%, #c5d3da 50%, #e1e8e9 100%); }
+.wx-sky-rain  { background: linear-gradient(180deg, #7b92a3 0%, #a5b8c4 48%, #cbd8de 100%); }
+.wx-sky-fog   { background: linear-gradient(180deg, #c3cfd2 0%, #d9e1e2 55%, #eaeeed 100%); }
+.wx-sky-night { background: linear-gradient(180deg, #7a8cb6 0%, #9aa9c9 50%, #cdd6e6 100%); }
 
-.wx-scene { position: absolute; inset: 0; animation: wx-in 3.5s ease both; --cloud: 255, 255, 255; --drop: 70, 110, 135; }
-.wx-rain .wx-scene { --cloud: 150, 168, 180; }
-.wx-night .wx-scene { --cloud: 235, 240, 250; }
+/* Warm light at sunrise and sunset */
+.wx-tint { opacity: 0; }
+.wx-tint-dawn { opacity: 1; background: linear-gradient(180deg, rgba(255, 200, 170, 0) 20%, rgba(255, 190, 160, .38) 100%); }
+.wx-tint-dusk { opacity: 1; background: linear-gradient(180deg, rgba(255, 170, 130, 0) 15%, rgba(255, 150, 120, .42) 100%); }
+
+.wx-scene { position: absolute; inset: 0; animation: wx-in 3.5s ease both;
+  --cloud: 255, 255, 255; --shade: 120, 150, 175; }
+.wx-k-cloud .wx-scene { --cloud: 238, 243, 246; --shade: 100, 125, 145; }
+.wx-k-rain .wx-scene  { --cloud: 108, 127, 143; --shade: 45, 62, 78; }
+.wx-root.is-night .wx-scene { --cloud: 205, 215, 235; --shade: 60, 70, 100; }
+.wx-root.is-night.wx-k-rain .wx-scene { --cloud: 96, 110, 140; --shade: 35, 45, 70; }
 @keyframes wx-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* Let the weather faintly show through the cards (text stays fully readable) */
-.panel, .site { background: rgba(248, 251, 250, .86); backdrop-filter: blur(3px); }
+/* Cards: slightly see-through so the weather shows faintly (text stays fully readable) */
+#root .panel, #root .site { background: rgba(248, 251, 250, .8); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 
-/* Sun: a warm glow that slowly breathes, with faint rays turning very slowly */
-.wx-sun { position: absolute; top: -14vmin; right: 6vw; width: 52vmin; height: 52vmin; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 226, 150, .75) 0 14%, rgba(255, 220, 140, .35) 28%, rgba(255, 220, 140, 0) 66%);
-  animation: wx-breathe 16s ease-in-out infinite; }
-.wx-sun::before { content: ''; position: absolute; inset: -12%; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 230, 160, .28) 0 4deg, transparent 4deg 18deg);
-  -webkit-mask: radial-gradient(circle, transparent 18%, #000 30%, transparent 68%); mask: radial-gradient(circle, transparent 18%, #000 30%, transparent 68%);
-  animation: wx-spin 240s linear infinite; }
-@keyframes wx-breathe { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.07); opacity: 1; } }
+/* ---------- Sun: glow that breathes, rays that turn, light shafts that sway ---------- */
+.wx-sun, .wx-beams { transition: left 30s linear, top 30s linear; }
+.wx-sun { position: absolute; width: 0; height: 0; }
+.wx-sun > * { position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%; }
+.wx-sun-glow { width: 80vmin; height: 80vmin; animation: wx-breathe 14s ease-in-out infinite;
+  background: radial-gradient(circle, rgba(255, 236, 170, .8) 0%, rgba(255, 226, 150, .4) 22%, rgba(255, 220, 140, .14) 45%, rgba(255, 220, 140, 0) 68%); }
+.wx-sun-rays { width: 72vmin; height: 72vmin; animation: wx-spin 200s linear infinite;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 238, 175, .36) 0 3deg, transparent 3deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 14%, #000 26%, transparent 62%); mask: radial-gradient(circle, transparent 14%, #000 26%, transparent 62%); }
+.wx-sun-core { width: 15vmin; height: 15vmin; animation: wx-breathe 9s ease-in-out infinite;
+  background: radial-gradient(circle, #fffdf0 0%, #fff0b8 52%, rgba(255, 224, 140, 0) 72%); box-shadow: 0 0 60px 20px rgba(255, 233, 160, .55); }
+.wx-beams { position: absolute; width: 90vw; height: 105vh; translate: -50% 0; transform-origin: 50% 0; animation: wx-beam 22s ease-in-out infinite alternate;
+  background: conic-gradient(from 155deg at 50% 0%, transparent 0 3deg, rgba(255, 246, 205, .3) 3deg 6deg, transparent 9deg 14deg, rgba(255, 246, 205, .22) 16deg 18deg,
+    transparent 21deg 26deg, rgba(255, 246, 205, .26) 28deg 32deg, transparent 36deg 360deg);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 78%); mask-image: linear-gradient(to bottom, #000, transparent 78%); }
+@keyframes wx-breathe { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.08); opacity: 1; } }
 @keyframes wx-spin { to { transform: rotate(360deg); } }
+@keyframes wx-beam { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
-/* Moon + stars */
-.wx-moon { position: absolute; top: 5vmin; right: 9vw; width: 30vmin; height: 30vmin; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 15%, rgba(255, 255, 255, .55) 17% 26%, rgba(255, 255, 255, 0) 62%);
-  animation: wx-breathe 20s ease-in-out infinite; }
-.wx-star { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 5px 1px rgba(255, 255, 255, .9); opacity: .2; animation: wx-twinkle ease-in-out infinite alternate; }
-@keyframes wx-twinkle { from { opacity: .08; } to { opacity: .75; } }
-
-/* Clouds: soft blurred puffs drifting left to right, very slowly */
-.wx-cloud { position: absolute; left: -45vw; filter: blur(12px); will-change: transform; animation: wx-drift linear infinite;
+/* ---------- Moon, stars, shooting stars ---------- */
+.wx-moon { position: absolute; top: 12vh; right: 13vw; width: 0; height: 0; }
+.wx-moon > * { position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%; }
+.wx-moon-glow { width: 56vmin; height: 56vmin; animation: wx-breathe 18s ease-in-out infinite;
+  background: radial-gradient(circle, rgba(255, 255, 255, .7) 0%, rgba(235, 240, 255, .32) 25%, rgba(235, 240, 255, 0) 65%); }
+.wx-moon-disc { width: 14vmin; height: 14vmin; box-shadow: 0 0 34px 8px rgba(255, 255, 255, .75);
   background:
-    radial-gradient(38% 62% at 24% 62%, rgba(var(--cloud), .75), transparent 72%),
-    radial-gradient(34% 80% at 52% 46%, rgba(var(--cloud), .85), transparent 72%),
-    radial-gradient(38% 60% at 78% 64%, rgba(var(--cloud), .7), transparent 72%); }
-@keyframes wx-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(200vw, 0, 0); } }
+    radial-gradient(circle at 30% 38%, rgba(160, 170, 195, .35) 0 9%, transparent 10%),
+    radial-gradient(circle at 62% 30%, rgba(160, 170, 195, .28) 0 6%, transparent 7%),
+    radial-gradient(circle at 58% 66%, rgba(160, 170, 195, .32) 0 11%, transparent 12%),
+    radial-gradient(circle at 35% 35%, #ffffff 0, #f3f4fa 55%, #dfe3f0 100%); }
+.wx-star { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255, 255, 255, .95); opacity: .2; animation: wx-twinkle ease-in-out infinite alternate; }
+@keyframes wx-twinkle { from { opacity: .1; transform: scale(.8); } to { opacity: .9; transform: scale(1.15); } }
+.wx-shoot { position: absolute; top: 9%; left: 52%; width: 120px; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); animation: wx-shoot 19s linear infinite; }
+.wx-shoot-b { top: 22%; left: 20%; animation-duration: 29s; animation-delay: -11s; }
+@keyframes wx-shoot { 0%, 93% { opacity: 0; transform: rotate(28deg) translateX(0); } 94% { opacity: 1; } 100% { opacity: 0; transform: rotate(28deg) translateX(340px); } }
 
-/* Rain: thin slanted streaks */
-.wx-drop { position: absolute; top: -14vh; width: 1px; will-change: transform; animation: wx-fall linear infinite;
-  background: linear-gradient(to bottom, rgba(var(--drop), 0), rgba(var(--drop), .8)); transform: rotate(10deg); }
-@keyframes wx-fall { from { transform: translate3d(0, 0, 0) rotate(10deg); } to { transform: translate3d(-20vh, 125vh, 0) rotate(10deg); } }
+/* ---------- Clouds: crisp layered shapes drifting at different speeds ---------- */
+.wx-cloud { position: absolute; left: 0; will-change: transform; animation: wx-drift linear infinite; }
+.wx-cloud svg { display: block; width: 100%; height: auto; fill: rgb(var(--cloud)); animation: wx-bob var(--bob, 12s) ease-in-out infinite alternate;
+  filter: blur(1.1px) drop-shadow(0 8px 14px rgba(var(--shade), .22)); }
+.wx-cloud .wx-shade { fill: rgba(var(--shade), .14); }
+@keyframes wx-drift { from { transform: translate3d(-68vw, 0, 0); } to { transform: translate3d(108vw, 0, 0); } }
+@keyframes wx-bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
 
-/* Thunderstorm: a rare, faint flash */
-.wx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: wx-flash 13s infinite; }
-@keyframes wx-flash { 0%, 100% { opacity: 0; } 62% { opacity: 0; } 62.6% { opacity: .22; } 63.4% { opacity: .02; } 64.2% { opacity: .16; } 66% { opacity: 0; } }
+/* ---------- Rain: dark streaks up close, pale streaks far away, ripples and mist at the bottom ---------- */
+.wx-drop { position: absolute; top: -14vh; border-radius: 1px; will-change: transform; animation: wx-fall linear infinite; transform: rotate(var(--slant, 10deg)); }
+.wx-drop.near { width: 1.6px; background: linear-gradient(to bottom, rgba(40, 75, 100, 0), rgba(40, 75, 100, .78)); }
+.wx-drop.far  { width: 1px;   background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .75)); }
+@keyframes wx-fall { from { transform: translate3d(0, 0, 0) rotate(var(--slant, 10deg)); } to { transform: translate3d(var(--dx, -22vh), 130vh, 0) rotate(var(--slant, 10deg)); } }
+.wx-splash { position: absolute; bottom: 1vh; width: 34px; height: 9px; border: 1px solid rgba(255, 255, 255, .75); border-radius: 50%; opacity: 0; animation: wx-splash ease-out infinite; }
+@keyframes wx-splash { 0% { transform: scale(.2); opacity: 0; } 12% { opacity: .7; } 100% { transform: scale(1.7); opacity: 0; } }
+.wx-mist { position: absolute; left: -10vw; right: -10vw; bottom: -4vh; height: 30vh; filter: blur(10px); animation: wx-sway 40s ease-in-out infinite alternate;
+  background: radial-gradient(60% 100% at 50% 100%, rgba(255, 255, 255, .55), transparent 70%); }
 
-/* Fog: wide soft bands sliding sideways */
-.wx-fog { position: absolute; left: -30vw; width: 160vw; height: 34vh; filter: blur(30px); will-change: transform;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, .7), transparent); animation: wx-sway ease-in-out infinite alternate; }
-.wx-fog-0 { top: 8%;  animation-duration: 60s; }
-.wx-fog-1 { top: 38%; animation-duration: 80s; animation-delay: -20s; opacity: .8; }
-.wx-fog-2 { top: 64%; animation-duration: 70s; animation-delay: -40s; opacity: .7; }
+/* ---------- Thunderstorm: a rare flash and a bolt ---------- */
+.wx-strike { position: absolute; inset: 0; }
+.wx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: wx-flash var(--d, 13s) var(--dl, 0s) infinite; }
+.wx-bolt { position: absolute; top: 0; left: var(--bx, 60%); width: 7vw; max-width: 90px; height: 50vh; opacity: 0; overflow: visible;
+  fill: none; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .95));
+  animation: wx-bolt var(--d, 13s) var(--dl, 0s) infinite; }
+@keyframes wx-flash { 0%, 58%, 100% { opacity: 0; } 60% { opacity: .3; } 61% { opacity: .04; } 62.5% { opacity: .22; } 64% { opacity: 0; } }
+@keyframes wx-bolt  { 0%, 58%, 100% { opacity: 0; } 60% { opacity: 1; } 61% { opacity: .2; } 62.5% { opacity: .9; } 64% { opacity: 0; } }
+
+/* ---------- Fog: layered bands plus a soft haze ---------- */
+.wx-haze { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .32)); animation: wx-haze 18s ease-in-out infinite alternate; }
+@keyframes wx-haze { from { opacity: .6; } to { opacity: 1; } }
+.wx-fog { position: absolute; left: -30vw; width: 160vw; height: 30vh; filter: blur(26px); will-change: transform; animation: wx-sway ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .85), transparent); }
+.wx-fog-0 { top: 4%;  animation-duration: 56s; }
+.wx-fog-1 { top: 28%; animation-duration: 74s; animation-delay: -18s; opacity: .85; }
+.wx-fog-2 { top: 52%; animation-duration: 66s; animation-delay: -36s; opacity: .8; }
+.wx-fog-3 { top: 72%; animation-duration: 82s; animation-delay: -50s; opacity: .85; }
 @keyframes wx-sway { from { transform: translate3d(-8vw, 0, 0); } to { transform: translate3d(14vw, 0, 0); } }
 
-/* Phones: lighter effects; people who ask for less motion get a still picture */
-@media (max-width: 700px) { .wx-drop:nth-child(2n) { display: none; } .wx-sun, .wx-moon { opacity: .8; } }
+/* ---------- Phones get lighter effects; "reduce motion" gets a still picture ---------- */
+@media (max-width: 700px) {
+  .wx-drop:nth-of-type(2n) { display: none; }
+  .wx-beams, .wx-sun-rays { display: none; }
+  .wx-cloud:nth-child(n+9) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .wx-scene *, .wx-scene *::before { animation: none !important; }
-  .wx-cloud { left: 10vw; } .wx-drop { display: none; }
+  .wx-cloud { left: 10vw; transform: none; }
+  .wx-drop, .wx-splash, .wx-shoot, .wx-strike { display: none; }
 }
