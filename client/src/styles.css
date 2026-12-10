@@ -2,15 +2,20 @@
   --mist: #E8EFEC; --paper: #F8FBFA; --ink: #14302E; --pine: #2E6B5C; --sky: #7FB2C2;
   --brick: #B9482B; --line: #C9D8D3; --muted: #5B726E;
   --good: #3E8E6B; --mod: #C9A227; --sens: #D9822B; --bad: #B9482B; --worst: #7A2E5B;
+  /* Slightly see-through card color so the weather background shows faintly */
+  --card: rgba(248, 251, 250, 0.82);
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.5 'Schibsted Grotesk', system-ui, sans-serif; background: var(--mist); color: var(--ink); }
+/* html keeps the grey-green fallback; body is transparent so the weather layer can show */
+html { background: var(--mist); }
+body { margin: 0; font: 16px/1.5 'Schibsted Grotesk', system-ui, sans-serif; background: transparent; color: var(--ink); }
 h1, h2, h3 { margin: 0; line-height: 1.15; }
 h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
 h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .6rem; }
 .muted { color: var(--muted); margin: 0; } .small { font-size: .85rem; }
 
-.shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+/* position + z-index keeps the whole app above the weather background layer */
+.shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; position: relative; z-index: 1; }
 .rail { background: var(--ink); color: var(--paper); padding: 2rem 1.25rem; position: sticky; top: 0; height: 100vh; }
 .mark { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; }
 .tagline { color: #9DB8B2; font-size: .9rem; margin: .4rem 0 2rem; }
@@ -21,13 +26,13 @@ h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .6rem; }
 main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1200px; width: 100%; }
 .page-head { margin-bottom: 1.5rem; }
 
-.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; margin-bottom: 1.25rem; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; margin-bottom: 1.25rem; }
 .split { display: grid; grid-template-columns: 1fr 1.4fr; gap: 1.25rem; } .split .panel { margin: 0; } .split { margin-bottom: 1.25rem; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 
 /* Site cards: left rule colored by status, scale is the hero element */
 .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; }
-.site { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; }
+.site { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; }
 .big { font-size: 3rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: .9rem 0 .75rem; }
 .big span { font-size: .9rem; font-weight: 500; letter-spacing: 0; margin-left: .3rem; }
 .scale { position: relative; height: 26px; margin-bottom: .9rem; }
