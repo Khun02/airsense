@@ -13,3 +13,4 @@ jobs:
       - run: node server/scripts/live.js
         env:
           API: https://airsense-api-6drv.onrender.com/api
+          DEVICE_KEY: ${{ secrets.DEVICE_KEY }}
