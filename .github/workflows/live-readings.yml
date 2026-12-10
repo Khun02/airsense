@@ -1,0 +1,15 @@
+name: Live readings
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # every 30 minutes (GitHub may delay it a few minutes)
+  workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node server/scripts/live.js
+        env:
+          API: https://airsense-api-6drv.onrender.com/api

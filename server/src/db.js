@@ -12,3 +12,5 @@ export const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
 });
+
+pool.pool.on('connection', (conn) => conn.query("SET time_zone = '+08:00'"));

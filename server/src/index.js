@@ -3,7 +3,6 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { UPLOAD_DIR, removeUpload } from './config.js';
-import { pool } from './db.js';
 import { requireKey, aiLimit } from './security.js';
 import { stream } from './realtime.js';
 import sites from './routes/sites.js';
@@ -37,9 +36,15 @@ app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/ready', async (_req, res) => {
-  try { await pool.query('SELECT 1'); res.json({ ok: true, db: true }); }
-  catch (e) { res.status(503).json({ ok: false, db: false, error: e.code || e.message }); }
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, db: true });
+  } catch (e) {
+    console.error('DB check failed:', e.code, e.errno, e.sqlMessage || e.message);
+    res.status(503).json({ ok: false, db: false, error: e.code || e.message });
+  }
 });
+
 app.get('/api/stream', stream); // real-time channel (Server-Sent Events)
 
 app.use('/api', requireKey);
