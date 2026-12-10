@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+
+const blank = { site_name: '', location: '', max_temperature: 35, max_humidity: 85, max_air_quality: 100 };
+
+export default function Sites() {
+  const [sites, setSites] = useState([]);
+  const [form, setForm] = useState(blank);
+  const [editId, setEditId] = useState(null);
+  const [err, setErr] = useState('');
+
+  const load = () => api.get('/sites').then(setSites).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault(); setErr('');
+    try {
+      await (editId ? api.send('PUT', `/sites/${editId}`, form) : api.send('POST', '/sites', form));
+      setForm(blank); setEditId(null); load();
+    } catch (x) { setErr(x.message); }
+  }
+  const edit = (s) => { setEditId(s.site_id); setForm({ site_name: s.site_name, location: s.location || '', max_temperature: s.max_temperature, max_humidity: s.max_humidity, max_air_quality: s.max_air_quality }); };
+  const remove = async (s) => {
+    if (!confirm(`Delete "${s.site_name}" and all of its readings?`)) return;
+    try { await api.del(`/sites/${s.site_id}`); load(); } catch (x) { setErr(x.message); }
+  };
+
+  return (
+    <section>
+      <header className="page-head"><h2>Monitoring sites</h2></header>
+      {err && <p className="error" role="alert">{err}</p>}
+      <form className="panel form" onSubmit={submit}>
+        <h3>{editId ? 'Edit site' : 'Add a site'}</h3>
+        <label>Name<input required value={form.site_name} onChange={set('site_name')} /></label>
+        <label>Location<input value={form.location} onChange={set('location')} /></label>
+        <label>Max temperature (°C)<input type="number" step="0.1" value={form.max_temperature} onChange={set('max_temperature')} /></label>
+        <label>Max humidity (%)<input type="number" step="0.1" value={form.max_humidity} onChange={set('max_humidity')} /></label>
+        <label>Max AQI<input type="number" value={form.max_air_quality} onChange={set('max_air_quality')} /></label>
+        <div className="actions">
+          <button type="submit">{editId ? 'Save changes' : 'Add site'}</button>
+          {editId && <button type="button" className="ghost" onClick={() => { setEditId(null); setForm(blank); }}>Cancel</button>}
+        </div>
+      </form>
+      <div className="panel table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Location</th><th>Temp limit</th><th>Humidity limit</th><th>AQI limit</th><th></th></tr></thead>
+          <tbody>
+            {sites.map((s) => (
+              <tr key={s.site_id}>
+                <td><strong>{s.site_name}</strong></td><td>{s.location}</td>
+                <td>{Number(s.max_temperature)} °C</td><td>{Number(s.max_humidity)}%</td><td>{s.max_air_quality}</td>
+                <td className="actions"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></td>
+              </tr>
+            ))}
+            {!sites.length && <tr><td colSpan="6" className="empty">No sites yet. Add your first one above.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

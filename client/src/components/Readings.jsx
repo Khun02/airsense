@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { aqiBand, fmtDate } from '../util.js';
+
+const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', notes: '' };
+
+export default function Readings() {
+  const [sites, setSites] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [filter, setFilter] = useState({ site_id: '', from: '', to: '' });
+  const [form, setForm] = useState(blank);
+  const [editId, setEditId] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const load = () => {
+    const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v)).toString();
+    api.get('/readings?' + q).then(setRows).catch((e) => setErr(e.message));
+  };
+  useEffect(() => { api.get('/sites').then(setSites).catch((e) => setErr(e.message)); }, []);
+  useEffect(load, [filter]); // eslint-disable-line
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const reset = () => { setForm(blank); setEditId(null); setPhoto(null); };
+
+  async function submit(e) {
+    e.preventDefault(); setErr(''); setMsg('');
+    const fd = new FormData();
+    Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+    if (photo) fd.append('photo', photo);
+    try {
+      const out = await (editId ? api.form('PUT', `/readings/${editId}`, fd) : api.form('POST', '/readings', fd));
+      setMsg(out.alerts.length ? `Saved. Over limit: ${out.alerts.map((a) => a.metric.replace('_', ' ')).join(', ')}.` : 'Saved.');
+      reset(); load();
+    } catch (x) { setErr(x.message); }
+  }
+
+  const edit = (r) => {
+    setEditId(r.reading_id); setPhoto(null);
+    setForm({ site_id: r.site_id, temperature: r.temperature, humidity: r.humidity, air_quality: r.air_quality, notes: r.notes || '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const remove = async (r) => {
+    if (!confirm('Delete this reading?')) return;
+    try { await api.del(`/readings/${r.reading_id}`); load(); } catch (x) { setErr(x.message); }
+  };
+
+  return (
+    <section>
+      <header className="page-head"><h2>Readings</h2></header>
+      {err && <p className="error" role="alert">{err}</p>}
+      {msg && <p className="ok" role="status">{msg}</p>}
+
+      <form className="panel form" onSubmit={submit}>
+        <h3>{editId ? 'Edit reading' : 'Record a reading'}</h3>
+        <label>Site
+          <select required value={form.site_id} onChange={set('site_id')}>
+            <option value="">Choose a site</option>
+            {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
+          </select>
+        </label>
+        <label>Temperature (°C)<input required type="number" step="0.1" value={form.temperature} onChange={set('temperature')} /></label>
+        <label>Humidity (%)<input required type="number" step="0.1" min="0" max="100" value={form.humidity} onChange={set('humidity')} /></label>
+        <label>Air quality (AQI)<input required type="number" min="0" max="500" value={form.air_quality} onChange={set('air_quality')} /></label>
+        <label className="wide">Notes<input value={form.notes} onChange={set('notes')} placeholder="Optional, e.g. burning smell near the gate" /></label>
+        <label className="wide">Sky photo (optional)
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files[0] || null)} />
+        </label>
+        <div className="actions">
+          <button type="submit">{editId ? 'Save changes' : 'Save reading'}</button>
+          {editId && <button type="button" className="ghost" onClick={reset}>Cancel</button>}
+        </div>
+      </form>
+
+      <div className="panel">
+        <div className="filters">
+          <label>Site
+            <select value={filter.site_id} onChange={(e) => setFilter({ ...filter, site_id: e.target.value })}>
+              <option value="">All sites</option>
+              {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
+            </select>
+          </label>
+          <label>From<input type="date" value={filter.from} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
+          <label>To<input type="date" value={filter.to} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>When</th><th>Site</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Source</th><th>Photo</th><th></th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.reading_id}>
+                  <td>{fmtDate(r.recorded_at)}</td>
+                  <td>{r.site_name}</td>
+                  <td>{Number(r.temperature)} °C</td>
+                  <td>{Number(r.humidity)}%</td>
+                  <td><span className="dot" style={{ background: aqiBand(r.air_quality).color }} />{r.air_quality}</td>
+                  <td>{r.source}</td>
+                  <td>
+                    {r.photo_path && <a href={r.photo_path} target="_blank" rel="noreferrer"><img className="thumb" src={r.photo_path} alt="Sky" /></a>}
+                    {r.sky_label && <span className="tag">{r.sky_label} {Math.round(r.sky_confidence * 100)}%</span>}
+                  </td>
+                  <td className="actions"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
+                </tr>
+              ))}
+              {!rows.length && <tr><td colSpan="8" className="empty">No readings match. Record one above or run the simulator.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
