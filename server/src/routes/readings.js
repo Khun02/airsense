@@ -1,7 +1,20 @@
 import { Router } from 'express';
+import multer from 'multer';
+import path from 'path';
 import { pool } from '../db.js';
-import { num } from '../config.js';
+import { UPLOAD_DIR, num, removeUpload } from '../config.js';
 import { checkAlerts } from './alerts.js';
+
+// Photo upload: JPG/PNG/WebP up to 5 MB. Plain JSON requests (from a sensor) skip multer automatically.
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (_req, file, cb) =>
+      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${path.extname(file.originalname).toLowerCase()}`),
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
 
 const r = Router();
 const SOURCES = ['device', 'manual'];
@@ -29,38 +42,63 @@ r.get('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Used by the web form AND by an IoT device / simulator (JSON).
-r.post('/', async (req, res, next) => {
+// Used by the web form (multipart) AND by an IoT device / simulator (JSON).
+r.post('/', upload.single('photo'), async (req, res, next) => {
   try {
     const b = req.body;
     const t = num(b.temperature), h = num(b.humidity), a = num(b.air_quality);
-    if (!b.site_id || [t, h, a].some(Number.isNaN))
+    if (!b.site_id || [t, h, a].some(Number.isNaN)) {
+      if (req.file) removeUpload(req.file.filename);
       return res.status(400).json({ error: 'site_id, temperature, humidity and air_quality are required numbers.' });
+    }
     const [[site]] = await pool.query('SELECT * FROM sites WHERE site_id = ?', [b.site_id]);
-    if (!site) return res.status(404).json({ error: 'Site not found' });
+    if (!site) {
+      if (req.file) removeUpload(req.file.filename);
+      return res.status(404).json({ error: 'Site not found' });
+    }
     const [out] = await pool.query(
-      `INSERT INTO readings (site_id, temperature, humidity, air_quality, source, notes, recorded_at)
-       VALUES (?,?,?,?,?,?, COALESCE(?, NOW()))`,
-      [site.site_id, t, h, a, SOURCES.includes(b.source) ? b.source : 'manual', b.notes || null, b.recorded_at || null]);
+      `INSERT INTO readings (site_id, temperature, humidity, air_quality, source, photo_path, sky_label, sky_confidence, notes, recorded_at)
+       VALUES (?,?,?,?,?,?,?,?,?, COALESCE(?, NOW()))`,
+      [site.site_id, t, h, a, SOURCES.includes(b.source) ? b.source : 'manual',
+       req.file ? `/uploads/${req.file.filename}` : null,
+       b.sky_label || null, b.sky_confidence ? num(b.sky_confidence) : null, b.notes || null, b.recorded_at || null]);
     const alerts = await checkAlerts(out.insertId, site, { temperature: t, humidity: h, air_quality: a });
     res.status(201).json({ reading_id: out.insertId, alerts });
   } catch (e) { next(e); }
 });
 
-r.put('/:id', async (req, res, next) => {
+r.put('/:id', upload.single('photo'), async (req, res, next) => {
   try {
     const [[old]] = await pool.query('SELECT * FROM readings WHERE reading_id = ?', [req.params.id]);
-    if (!old) return res.status(404).json({ error: 'Reading not found' });
+    if (!old) {
+      if (req.file) removeUpload(req.file.filename);
+      return res.status(404).json({ error: 'Reading not found' });
+    }
     const b = req.body;
     const t = b.temperature === undefined ? Number(old.temperature) : num(b.temperature);
     const h = b.humidity === undefined ? Number(old.humidity) : num(b.humidity);
     const a = b.air_quality === undefined ? old.air_quality : num(b.air_quality);
-    if ([t, h, a].some(Number.isNaN)) return res.status(400).json({ error: 'temperature, humidity and air_quality must be numbers.' });
-    const [[site]] = await pool.query('SELECT * FROM sites WHERE site_id = ?', [b.site_id || old.site_id]);
-    if (!site) return res.status(404).json({ error: 'Site not found' });
-    await pool.query('UPDATE readings SET site_id=?, temperature=?, humidity=?, air_quality=?, notes=? WHERE reading_id=?',
-      [site.site_id, t, h, a, b.notes ?? old.notes, old.reading_id]);
-    await pool.query('DELETE FROM alerts WHERE reading_id = ?', [old.reading_id]); // re-check against current limits
+    if ([t, h, a].some(Number.isNaN)) {
+      if (req.file) removeUpload(req.file.filename);
+      return res.status(400).json({ error: 'temperature, humidity and air_quality must be numbers.' });
+    }
+    const siteId = b.site_id || old.site_id;
+    const [[site]] = await pool.query('SELECT * FROM sites WHERE site_id = ?', [siteId]);
+    if (!site) {
+      if (req.file) removeUpload(req.file.filename);
+      return res.status(404).json({ error: 'Site not found' });
+    }
+    let photo = old.photo_path, label = old.sky_label, conf = old.sky_confidence;
+    if (req.file) {
+      removeUpload(old.photo_path);
+      photo = `/uploads/${req.file.filename}`;
+      label = b.sky_label || null;
+      conf = b.sky_confidence ? num(b.sky_confidence) : null;
+    }
+    await pool.query(
+      `UPDATE readings SET site_id=?, temperature=?, humidity=?, air_quality=?, photo_path=?, sky_label=?, sky_confidence=?, notes=? WHERE reading_id=?`,
+      [site.site_id, t, h, a, photo, label, conf, b.notes ?? old.notes, old.reading_id]);
+    await pool.query('DELETE FROM alerts WHERE reading_id = ?', [old.reading_id]); // re-evaluate against current limits
     const alerts = await checkAlerts(old.reading_id, site, { temperature: t, humidity: h, air_quality: a });
     res.json({ reading_id: old.reading_id, alerts });
   } catch (e) { next(e); }
@@ -68,8 +106,11 @@ r.put('/:id', async (req, res, next) => {
 
 r.delete('/:id', async (req, res, next) => {
   try {
-    const [out] = await pool.query('DELETE FROM readings WHERE reading_id = ?', [req.params.id]);
-    out.affectedRows ? res.status(204).end() : res.status(404).json({ error: 'Reading not found' });
+    const [[row]] = await pool.query('SELECT photo_path FROM readings WHERE reading_id = ?', [req.params.id]);
+    if (!row) return res.status(404).json({ error: 'Reading not found' });
+    await pool.query('DELETE FROM readings WHERE reading_id = ?', [req.params.id]);
+    removeUpload(row.photo_path);
+    res.status(204).end();
   } catch (e) { next(e); }
 });
 
