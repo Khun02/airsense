@@ -1,4 +1,3 @@
-import { pool } from './db.js';
 import { Router } from 'express';
 import { pool } from '../db.js';
 
