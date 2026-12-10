@@ -12,6 +12,7 @@ const LAT = process.env.LAT || '10.5208'; // Danao City, Cebu
 const LON = process.env.LON || '124.0272';
 const EVERY_MIN = Number(process.env.LIVE_EVERY_MIN) || 30;
 const DUE_MIN = EVERY_MIN - 2; // a little slack so a ping at :29 still counts
+const LIVE_SITE = process.env.LIVE_SITE_NAME || 'CTU Danao Campus'; // the site that receives the live reading
 const ENABLED = process.env.LIVE_READINGS !== 'off';
 
 let running = null; // one collection at a time
@@ -76,49 +77,36 @@ async function getAqi() {
 }
 
 
-// One real regional reading is shared by every site, so on its own the sites would all look identical.
-// Each site gets a small, steady offset (its "microclimate") plus a little noise, so the dashboard can compare sites.
-// The offsets come from the site_id, so a site always runs a bit warmer/cooler or cleaner/dirtier than the others.
-const unit = (id, salt) => { const x = Math.sin(Number(id) * 12.9898 + salt * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }; // -1..1
-const jitter = (a) => (Math.random() * 2 - 1) * a;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-function forSite(siteId, base) {
-  return {
-    temperature: Math.round((base.temperature + unit(siteId, 1) * 1.5 + jitter(0.3)) * 10) / 10,
-    humidity: Math.round(clamp(base.humidity + unit(siteId, 2) * 5 + jitter(1), 0, 100) * 10) / 10,
-    air_quality: Math.round(clamp(base.air_quality * (1 + unit(siteId, 3) * 0.25) + jitter(3), 0, 500)),
-  };
-}
-
 // Minutes since the newest device reading (null if there is none).
-async function minutesSinceLast() {
+async function minutesSinceLast(siteId) {
   const [[row]] = await pool.query(
-    "SELECT TIMESTAMPDIFF(SECOND, MAX(recorded_at), NOW()) AS s FROM readings WHERE source = 'device'");
+    "SELECT TIMESTAMPDIFF(SECOND, MAX(recorded_at), NOW()) AS s FROM readings WHERE source = 'device' AND site_id = ?", [siteId]);
   return row?.s == null ? null : Number(row.s) / 60;
 }
 
 async function collect(force) {
   status.last_run = new Date().toISOString();
-  const age = await minutesSinceLast();
+  // The live reading belongs to ONE site: the campus-wide sensor. Other sites are for manual or device entries.
+  const [sites] = await pool.query('SELECT * FROM sites ORDER BY site_id');
+  const target = sites.find((s) => s.site_name === LIVE_SITE) || sites[0];
+  if (!target) return { saved: 0, skipped: true, note: 'No site yet. Add a site first.' };
+  const age = await minutesSinceLast(target.site_id);
   if (!force && age !== null && age < DUE_MIN) {
     return { saved: 0, skipped: true, minutes_since_last: Math.round(age), next_in_min: Math.max(0, Math.ceil(DUE_MIN - age)) };
   }
   const [{ temperature, humidity, source }, { air_quality, carried }] = await Promise.all([getWeather(), getAqi()]);
-  const notes = `Live: weather from ${source}` + (carried ? ', air quality from the previous reading' : ', air quality from Open-Meteo') + '; small per-site variation simulated';
-  const [sites] = await pool.query('SELECT * FROM sites');
-  for (const site of sites) {
-    const v = forSite(site.site_id, { temperature, humidity, air_quality });
-    const [out] = await pool.query(
-      `INSERT INTO readings (site_id, temperature, humidity, air_quality, source, notes, recorded_at)
-       VALUES (?,?,?,?, 'device', ?, NOW())`,
-      [site.site_id, v.temperature, v.humidity, v.air_quality, notes]);
-    await checkAlerts(out.insertId, site, v);
-  }
-  if (sites.length) broadcast('change', { entity: 'reading' });
+  const notes = `Live: weather from ${source}` + (carried ? ', air quality from the previous reading' : ', air quality from Open-Meteo');
+  const [out] = await pool.query(
+    `INSERT INTO readings (site_id, temperature, humidity, air_quality, source, notes, recorded_at)
+     VALUES (?,?,?,?, 'device', ?, NOW())`,
+    [target.site_id, temperature, humidity, air_quality, notes]);
+  await checkAlerts(out.insertId, target, { temperature, humidity, air_quality });
+  broadcast('change', { entity: 'reading', site_id: target.site_id });
+  const saved = 1;
   status.last_saved = new Date().toISOString();
   status.last_error = null;
-  console.log(`Live reading saved for ${sites.length} site(s):`, { temperature, humidity, air_quality, notes });
-  return { saved: sites.length, skipped: false, temperature, humidity, air_quality, notes };
+  console.log(`Live reading saved for ${target.site_name}:`, { temperature, humidity, air_quality, notes });
+  return { saved, site: target.site_name, skipped: false, temperature, humidity, air_quality, notes };
 }
 
 // Safe to call as often as you like: it only saves when a reading is due.

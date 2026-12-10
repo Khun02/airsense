@@ -40,4 +40,48 @@ r.get('/trend', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Compare one site with itself over time: today vs yesterday, this week vs last week, average by hour of day.
+r.get('/compare', async (req, res, next) => {
+  try {
+    let siteId = req.query.site_id;
+    if (!siteId) { const [[s]] = await pool.query('SELECT site_id FROM sites ORDER BY site_id LIMIT 1'); siteId = s?.site_id; }
+    if (!siteId) return res.json({ periods: null, hourly: [], over_limit: [] });
+
+    const windows = {
+      today: 'recorded_at >= CURDATE()',
+      yesterday: 'recorded_at >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) AND recorded_at < CURDATE()',
+      this_week: 'recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)',
+      last_week: 'recorded_at >= DATE_SUB(NOW(), INTERVAL 14 DAY) AND recorded_at < DATE_SUB(NOW(), INTERVAL 7 DAY)',
+    };
+    const cols = Object.entries(windows).map(([k, c]) =>
+      `COUNT(CASE WHEN ${c} THEN 1 END) AS ${k}_n,
+       ROUND(AVG(CASE WHEN ${c} THEN temperature END), 1) AS ${k}_t,
+       ROUND(AVG(CASE WHEN ${c} THEN humidity END), 1) AS ${k}_h,
+       ROUND(AVG(CASE WHEN ${c} THEN air_quality END)) AS ${k}_a`).join(',\n');
+    const [[row]] = await pool.query(
+      `SELECT ${cols} FROM readings WHERE site_id = ? AND recorded_at >= DATE_SUB(NOW(), INTERVAL 14 DAY)`, [siteId]);
+    const val = (v) => (v == null ? null : Number(v));
+    const periods = {};
+    for (const k of Object.keys(windows)) {
+      periods[k] = { readings: Number(row[`${k}_n`]), temperature: val(row[`${k}_t`]), humidity: val(row[`${k}_h`]), aqi: val(row[`${k}_a`]) };
+    }
+
+    const [hourly] = await pool.query(
+      `SELECT HOUR(recorded_at) AS hour,
+              ROUND(AVG(temperature), 1) AS avg_temperature,
+              ROUND(AVG(humidity), 1)    AS avg_humidity,
+              ROUND(AVG(air_quality))    AS avg_aqi
+       FROM readings WHERE site_id = ? AND recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+       GROUP BY HOUR(recorded_at) ORDER BY hour`, [siteId]);
+
+    const [over_limit] = await pool.query(
+      `SELECT a.metric, COUNT(*) AS times
+       FROM alerts a JOIN readings r ON r.reading_id = a.reading_id
+       WHERE r.site_id = ? AND r.recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+       GROUP BY a.metric`, [siteId]);
+
+    res.json({ periods, hourly, over_limit });
+  } catch (e) { next(e); }
+});
+
 export default r;

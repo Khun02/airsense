@@ -112,3 +112,9 @@ td.actions button + button { margin-left: .4rem; }
 .split .panel { min-height: 18rem; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; } }
+
+/* Dashboard section headings */
+.section-title { margin: 1.75rem 0 .75rem; font-size: 1.2rem; }
+.section-row { align-items: center; margin-top: 1.75rem; } .section-row .section-title { margin: 0 0 .75rem; }
+.section-row select { margin-bottom: .75rem; }
+.panel a { color: var(--pine); }
