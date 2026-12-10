@@ -22,12 +22,14 @@ const r = Router();
 r.get('/', async (req, res, next) => {
   try {
     const where = req.query.acknowledged === undefined ? '' : `WHERE a.acknowledged = ${req.query.acknowledged === '1' ? 1 : 0}`;
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
     const [rows] = await pool.query(
       `SELECT a.*, s.site_name, r.recorded_at
        FROM alerts a
        JOIN readings r ON r.reading_id = a.reading_id
        JOIN sites s    ON s.site_id = r.site_id
-       ${where} ORDER BY r.recorded_at DESC LIMIT 100`);
+       ${where} ORDER BY r.recorded_at DESC, a.alert_id DESC LIMIT ${limit} OFFSET ${offset}`);
     res.json(rows);
   } catch (e) { next(e); }
 });

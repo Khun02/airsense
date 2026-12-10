@@ -66,11 +66,28 @@ async function getAqi() {
     throw new Error('Open-Meteo returned no air-quality data');
   } catch (e) {
     const [[row]] = await pool.query(
-      "SELECT air_quality FROM readings WHERE source = 'device' ORDER BY recorded_at DESC, reading_id DESC LIMIT 1");
-    if (!row) throw new Error('Air quality unavailable and no earlier reading to reuse. ' + e.message);
+      `SELECT ROUND(AVG(air_quality)) AS air_quality FROM readings
+       WHERE source = 'device'
+         AND recorded_at >= DATE_SUB((SELECT MAX(recorded_at) FROM readings WHERE source = 'device'), INTERVAL 5 MINUTE)`);
+    if (!row || row.air_quality == null) throw new Error('Air quality unavailable and no earlier reading to reuse. ' + e.message);
     console.log('Open-Meteo air quality failed, reusing the last value:', e.message);
     return { air_quality: Number(row.air_quality), carried: true };
   }
+}
+
+
+// One real regional reading is shared by every site, so on its own the sites would all look identical.
+// Each site gets a small, steady offset (its "microclimate") plus a little noise, so the dashboard can compare sites.
+// The offsets come from the site_id, so a site always runs a bit warmer/cooler or cleaner/dirtier than the others.
+const unit = (id, salt) => { const x = Math.sin(Number(id) * 12.9898 + salt * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }; // -1..1
+const jitter = (a) => (Math.random() * 2 - 1) * a;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function forSite(siteId, base) {
+  return {
+    temperature: Math.round((base.temperature + unit(siteId, 1) * 1.5 + jitter(0.3)) * 10) / 10,
+    humidity: Math.round(clamp(base.humidity + unit(siteId, 2) * 5 + jitter(1), 0, 100) * 10) / 10,
+    air_quality: Math.round(clamp(base.air_quality * (1 + unit(siteId, 3) * 0.25) + jitter(3), 0, 500)),
+  };
 }
 
 // Minutes since the newest device reading (null if there is none).
@@ -87,14 +104,15 @@ async function collect(force) {
     return { saved: 0, skipped: true, minutes_since_last: Math.round(age), next_in_min: Math.max(0, Math.ceil(DUE_MIN - age)) };
   }
   const [{ temperature, humidity, source }, { air_quality, carried }] = await Promise.all([getWeather(), getAqi()]);
-  const notes = `Live: weather from ${source}` + (carried ? ', air quality from the previous reading' : ', air quality from Open-Meteo');
+  const notes = `Live: weather from ${source}` + (carried ? ', air quality from the previous reading' : ', air quality from Open-Meteo') + '; small per-site variation simulated';
   const [sites] = await pool.query('SELECT * FROM sites');
   for (const site of sites) {
+    const v = forSite(site.site_id, { temperature, humidity, air_quality });
     const [out] = await pool.query(
       `INSERT INTO readings (site_id, temperature, humidity, air_quality, source, notes, recorded_at)
        VALUES (?,?,?,?, 'device', ?, NOW())`,
-      [site.site_id, temperature, humidity, air_quality, notes]);
-    await checkAlerts(out.insertId, site, { temperature, humidity, air_quality });
+      [site.site_id, v.temperature, v.humidity, v.air_quality, notes]);
+    await checkAlerts(out.insertId, site, v);
   }
   if (sites.length) broadcast('change', { entity: 'reading' });
   status.last_saved = new Date().toISOString();

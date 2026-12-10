@@ -6,9 +6,10 @@ import { ROUTES, applySeo } from './seo.js';
 // Each page is its own small JavaScript file, loaded only when visited (faster first load).
 const Dashboard = lazy(() => import('./components/Dashboard.jsx'));
 const Readings = lazy(() => import('./components/Readings.jsx'));
+const Alerts = lazy(() => import('./components/Alerts.jsx'));
 const Sites = lazy(() => import('./components/Sites.jsx'));
 const Insights = lazy(() => import('./components/Insights.jsx'));
-const PAGES = { '/': Dashboard, '/readings': Readings, '/sites': Sites, '/ai-insights': Insights };
+const PAGES = { '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
 
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {

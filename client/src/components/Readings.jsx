@@ -1,28 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, assetUrl } from '../api.js';
 import { useTick } from '../live.js';
 import { aqiBand, fmtDate } from '../util.js';
 import SkyCheck from './SkyCheck.jsx';
 
+const PAGE = 100;
 const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', notes: '' };
 
 export default function Readings() {
   const [sites, setSites] = useState([]);
   const [rows, setRows] = useState([]);
-  const [filter, setFilter] = useState({ site_id: '', from: '', to: '' });
+  const [filter, setFilter] = useState({ site_id: '', from: '', to: '', source: '' });
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [sky, setSky] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const shown = useRef(PAGE); // how many rows are on screen, so a live refresh keeps "Load more" results
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const tick = useTick();
 
+  const query = (extra = {}) => new URLSearchParams(Object.entries({ ...filter, ...extra }).filter(([, v]) => v !== '' && v != null)).toString();
   const load = () => {
-    const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v)).toString();
-    api.get('/readings?' + q).then(setRows).catch((e) => setErr(e.message));
+    const limit = Math.min(Math.max(shown.current, PAGE), 500);
+    api.get('/readings?' + query({ limit })).then((r) => { setRows(r); setHasMore(r.length === limit); shown.current = r.length || PAGE; }).catch((e) => setErr(e.message));
+  };
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const r = await api.get('/readings?' + query({ limit: PAGE, offset: rows.length }));
+      setRows((prev) => [...prev, ...r]); setHasMore(r.length === PAGE); shown.current = rows.length + r.length;
+    } catch (e) { setErr(e.message); }
+    setLoadingMore(false);
   };
   useEffect(() => { api.get('/sites').then(setSites).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { shown.current = PAGE; }, [filter]);
   useEffect(load, [filter, tick]); // eslint-disable-line
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -88,6 +102,13 @@ export default function Readings() {
               {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
             </select>
           </label>
+          <label>Source
+            <select value={filter.source} onChange={(e) => setFilter({ ...filter, source: e.target.value })}>
+              <option value="">All sources</option>
+              <option value="device">Device (sensor)</option>
+              <option value="manual">Manual</option>
+            </select>
+          </label>
           <label>From<input type="date" value={filter.from} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
           <label>To<input type="date" value={filter.to} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
         </div>
@@ -114,6 +135,8 @@ export default function Readings() {
             </tbody>
           </table>
         </div>
+        <p className="muted small">Showing {rows.length} reading{rows.length === 1 ? '' : 's'}.</p>
+        {hasMore && <button className="ghost" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more'}</button>}
       </div>
     </section>
   );

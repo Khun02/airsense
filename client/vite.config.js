@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const PAGES = ['/', '/readings', '/sites', '/ai-insights']; // keep in sync with src/seo.js
+const PAGES = ['/', '/readings', '/alerts', '/sites', '/ai-insights']; // keep in sync with src/seo.js
 
 // Fills in your real website address at build time and writes robots.txt + sitemap.xml.
 function seo(env) {

@@ -97,6 +97,25 @@ export default function Dashboard() {
         </div>
       )}
 
+      {sites.some((s) => s.readings_count > 0) && (
+        <div className="split">
+          <div className="panel">
+            <h3>Average temperature by site</h3>
+            <Bar
+              data={{ labels: sites.map((s) => s.site_name), datasets: [{ label: 'Average temperature (°C)', data: sites.map((s) => s.avg_temperature), backgroundColor: '#2E6B5C' }] }}
+              options={{ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false, title: { display: true, text: '°C' } } } }}
+            />
+          </div>
+          <div className="panel">
+            <h3>Average humidity by site</h3>
+            <Bar
+              data={{ labels: sites.map((s) => s.site_name), datasets: [{ label: 'Average humidity (%)', data: sites.map((s) => s.avg_humidity), backgroundColor: '#7FB2C2' }] }}
+              options={{ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false, max: 100, title: { display: true, text: '%' } } } }}
+            />
+          </div>
+        </div>
+      )}
+
       <div className="panel">
         <h3>Open alerts ({alerts.length})</h3>
         {!alerts.length ? <p className="empty">Nothing over its limit right now.</p> : (
@@ -112,6 +131,7 @@ export default function Dashboard() {
         {alerts.length > 6 && (
           <button className="ghost" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : `Show all ${alerts.length}`}</button>
         )}
+        <p className="small"><a href="/alerts" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); window.history.pushState({}, '', '/alerts'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0, 0); }}>View alert history</a></p>
       </div>
     </section>
   );

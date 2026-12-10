@@ -13,6 +13,11 @@ export const ROUTES = {
     title: 'Air Quality Readings History | AirSense CTU Danao',
     description: 'Browse and filter the air quality, temperature and humidity readings recorded at CTU Danao Campus, from IoT sensors and manual entries.',
   },
+  '/alerts': {
+    label: 'Alerts',
+    title: 'Air Quality Alert History | AirSense CTU Danao',
+    description: 'Review open and acknowledged alerts raised when temperature, humidity or air quality passed a limit at CTU Danao Campus monitoring sites.',
+  },
   '/sites': {
     label: 'Sites',
     title: 'Monitoring Sites at CTU Danao Campus | AirSense',

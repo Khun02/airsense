@@ -29,9 +29,10 @@ r.get('/', async (req, res, next) => {
     if (to) { where.push('r.recorded_at <= ?'); args.push(to + ' 23:59:59'); }
     if (source) { where.push('r.source = ?'); args.push(source); }
     const limit = Math.min(Number(req.query.limit) || 100, 500);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
     const [rows] = await pool.query(
       `SELECT r.*, s.site_name FROM readings r JOIN sites s ON s.site_id = r.site_id
-       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY r.recorded_at DESC, r.reading_id DESC LIMIT ${limit}`, args);
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY r.recorded_at DESC, r.reading_id DESC LIMIT ${limit} OFFSET ${offset}`, args);
     res.json(rows);
   } catch (e) { next(e); }
 });
