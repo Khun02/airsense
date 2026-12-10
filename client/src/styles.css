@@ -118,3 +118,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .section-row { align-items: center; margin-top: 1.75rem; } .section-row .section-title { margin: 0 0 .75rem; }
 .section-row select { margin-bottom: .75rem; }
 .panel a { color: var(--pine); }
+
+/* Forecast panel */
+.site-grid .span2 { grid-column: span 2; }
+.forecast.wide { margin-bottom: 1.25rem; }
+.fc-days { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: .6rem; }
+.fc-days li { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .7rem; border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: 4px; background: rgba(255,255,255,.55); }
+.fc-aqi { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-top: .3rem; }
+.fc-tip { margin: 0; }
+@media (max-width: 800px) { .site-grid .span2 { grid-column: auto; } }

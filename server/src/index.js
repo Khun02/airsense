@@ -10,6 +10,7 @@ import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
 import dashboard from './routes/dashboard.js';
 import ai from './routes/ai.js';
+import forecast from './routes/forecast.js';
 import { collectIfDue, startCollector, status as liveStatus } from './collector.js';
 
 const app = express();
@@ -64,6 +65,7 @@ app.use('/api/sites', sites);
 app.use('/api/readings', readings);
 app.use('/api/alerts', alerts);
 app.use('/api/dashboard', (_req, _res, next) => { collectIfDue().catch(() => {}); next(); }, dashboard); // a visitor also triggers a due reading
+app.use('/api/forecast', forecast);
 app.use('/api/ai', aiLimit, ai);
 
 app.use((err, req, res, _next) => {

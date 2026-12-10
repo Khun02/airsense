@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { aqiBand, fmtDate, METRIC_LABEL } from '../util.js';
 import { useTick } from '../live.js';
 import AqiScale from './AqiScale.jsx';
+import Forecast from './Forecast.jsx';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
 ChartJS.defaults.font.family = "'Schibsted Grotesk', sans-serif";
@@ -88,7 +89,9 @@ export default function Dashboard() {
             </article>
           );
         })}
+        {sites.length === 1 && <Forecast className="span2" />}
       </div>
+      {many && <Forecast className="wide" />}
 
       {many && hasData && (
         <>
