@@ -2,6 +2,7 @@
 //   npm run simulate    -> one reading per site every 5 seconds (Ctrl+C to stop)
 //   npm run backfill    -> 7 days of history (6 per day per site) so the charts have data
 const BASE = process.env.API || 'http://localhost:4000/api';
+const KEY = process.env.DEVICE_KEY || process.env.ADMIN_KEY || ''; // needed when the API is online
 const backfill = process.argv.includes('--backfill');
 
 // Local time, to match MySQL's NOW() when the server and MySQL run on the same computer
@@ -29,7 +30,7 @@ function make(site, when) {
 }
 
 async function post(body) {
-  const res = await fetch(`${BASE}/readings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(`${BASE}/readings`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': KEY }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json();
 }

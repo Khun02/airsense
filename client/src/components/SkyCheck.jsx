@@ -2,8 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 // AI #1: an image model YOU train in Teachable Machine (classes such as Clear / Hazy / Smoggy).
 // Export it as TensorFlow.js and put model.json, metadata.json and weights.bin in client/public/model/.
+// The TensorFlow.js + Teachable Machine scripts are heavy (about 1 MB), so they load only when someone
+// actually clicks "Classify sky photo" instead of slowing down every page view.
+const TF = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js';
+const TM = 'https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js';
+const loadScript = (src) => new Promise((ok, fail) => {
+  const s = document.createElement('script');
+  s.src = src; s.onload = ok; s.onerror = () => fail(new Error('Could not load ' + src));
+  document.head.appendChild(s);
+});
+let libs = null;
+const loadLibs = () => (libs ??= loadScript(TF).then(() => loadScript(TM)).catch((e) => { libs = null; throw e; }));
 let modelPromise = null;
-const loadModel = () => (modelPromise ??= window.tmImage.load('/model/model.json', '/model/metadata.json'));
+const loadModel = () => (modelPromise ??= loadLibs().then(() => window.tmImage.load('/model/model.json', '/model/metadata.json')));
 
 export default function SkyCheck({ file, onResult }) {
   const img = useRef(null);

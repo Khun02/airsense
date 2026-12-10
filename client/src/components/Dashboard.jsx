@@ -3,6 +3,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend } from 'chart.js';
 import { api } from '../api.js';
 import { aqiBand, fmtDate } from '../util.js';
+import { useTick } from '../live.js';
 import AqiScale from './AqiScale.jsx';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
@@ -15,16 +16,17 @@ export default function Dashboard() {
   const [trend, setTrend] = useState([]);
   const [err, setErr] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const tick = useTick();
 
   const load = () =>
     Promise.all([api.get('/dashboard'), api.get('/alerts?acknowledged=0')])
       .then(([d, a]) => { setSites(d); setAlerts(a); setSiteId((id) => id || (d[0] ? String(d[0].site_id) : '')); })
       .catch((e) => setErr(e.message));
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [tick]); // eslint-disable-line
   useEffect(() => {
     if (siteId) api.get(`/dashboard/trend?site_id=${siteId}&days=7`).then(setTrend).catch((e) => setErr(e.message));
-  }, [siteId]);
+  }, [siteId, tick]);
 
   const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(load).catch((e) => setErr(e.message));
 
@@ -102,7 +104,7 @@ export default function Dashboard() {
             {(showAll ? alerts : alerts.slice(0, 6)).map((a) => (
               <li key={a.alert_id}>
                 <span>{a.message} <span className="muted small">{fmtDate(a.recorded_at)}</span></span>
-                <button className="ghost" onClick={() => acknowledge(a.alert_id)}>Acknowledge</button>
+                <button className="ghost admin-only" onClick={() => acknowledge(a.alert_id)}>Acknowledge</button>
               </li>
             ))}
           </ul>

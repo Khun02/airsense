@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { api, assetUrl } from '../api.js';
+import { useTick } from '../live.js';
 import { aqiBand, fmtDate } from '../util.js';
 import SkyCheck from './SkyCheck.jsx';
 
@@ -15,13 +16,14 @@ export default function Readings() {
   const [sky, setSky] = useState(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const tick = useTick();
 
   const load = () => {
     const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v)).toString();
     api.get('/readings?' + q).then(setRows).catch((e) => setErr(e.message));
   };
   useEffect(() => { api.get('/sites').then(setSites).catch((e) => setErr(e.message)); }, []);
-  useEffect(load, [filter]); // eslint-disable-line
+  useEffect(load, [filter, tick]); // eslint-disable-line
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const reset = () => { setForm(blank); setEditId(null); setPhoto(null); setSky(null); };
@@ -55,7 +57,7 @@ export default function Readings() {
       {err && <p className="error" role="alert">{err}</p>}
       {msg && <p className="ok" role="status">{msg}</p>}
 
-      <form className="panel form" onSubmit={submit}>
+      <form className="panel form admin-only" onSubmit={submit}>
         <h3>{editId ? 'Edit reading' : 'Record a reading'}</h3>
         <label>Site
           <select required value={form.site_id} onChange={set('site_id')}>
@@ -91,7 +93,7 @@ export default function Readings() {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>When</th><th>Site</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Source</th><th>Photo</th><th></th></tr></thead>
+            <thead><tr><th>When</th><th>Site</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Source</th><th>Photo</th><th className="admin-only"></th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.reading_id}>
@@ -102,10 +104,10 @@ export default function Readings() {
                   <td><span className="dot" style={{ background: aqiBand(r.air_quality).color }} />{r.air_quality}</td>
                   <td>{r.source}</td>
                   <td>
-                    {r.photo_path && <a href={r.photo_path} target="_blank" rel="noreferrer"><img className="thumb" src={r.photo_path} alt="Sky" /></a>}
+                    {r.photo_path && <a href={assetUrl(r.photo_path)} target="_blank" rel="noreferrer"><img className="thumb" width="44" height="44" loading="lazy" decoding="async" src={assetUrl(r.photo_path)} alt={`Sky photo taken at ${r.site_name} on ${fmtDate(r.recorded_at)}`} /></a>}
                     {r.sky_label && <span className="tag">{r.sky_label} {Math.round(r.sky_confidence * 100)}%</span>}
                   </td>
-                  <td className="actions"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
+                  <td className="actions admin-only"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
               ))}
               {!rows.length && <tr><td colSpan="8" className="empty">No readings match. Record one above or run the simulator.</td></tr>}

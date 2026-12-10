@@ -2,6 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { UPLOAD_DIR, removeUpload } from './config.js';
+import { pool } from './db.js';
+import { requireKey, aiLimit } from './security.js';
+import { stream } from './realtime.js';
 import sites from './routes/sites.js';
 import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
@@ -9,16 +12,42 @@ import dashboard from './routes/dashboard.js';
 import ai from './routes/ai.js';
 
 const app = express();
-app.use(cors());
+app.set('trust proxy', 1); // behind Render's proxy: real client IP + HTTPS
+app.disable('x-powered-by');
+
+// CORS_ORIGIN = your website address(es), comma separated. Empty = allow any (local development).
+const origins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key'] }));
 app.use(express.json());
-app.use('/uploads', express.static(UPLOAD_DIR));
+
+// The API is data, not pages: keep it out of Google, and add basic security headers.
+app.use((_req, res, next) => {
+  res.set({
+    'X-Robots-Tag': 'noindex, nofollow',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  });
+  next();
+});
+app.get('/robots.txt', (_req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
+
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/ready', async (_req, res) => {
+  try { await pool.query('SELECT 1'); res.json({ ok: true, db: true }); }
+  catch (e) { res.status(503).json({ ok: false, db: false, error: e.code || e.message }); }
+});
+app.get('/api/stream', stream); // real-time channel (Server-Sent Events)
+
+app.use('/api', requireKey);
+app.post('/api/auth/check', (_req, res) => res.json({ ok: true })); // only reachable with a valid key
 app.use('/api/sites', sites);
 app.use('/api/readings', readings);
 app.use('/api/alerts', alerts);
 app.use('/api/dashboard', dashboard);
-app.use('/api/ai', ai);
+app.use('/api/ai', aiLimit, ai);
 
 app.use((err, req, res, _next) => {
   console.error(err);

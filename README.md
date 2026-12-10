@@ -1,6 +1,6 @@
 # AirSense
 
-Campus air monitoring: manage monitoring sites, record readings (IoT device or manual form), browse filtered history, get alerts when a reading passes a limit, and compare sites on a dashboard.
+Campus air monitoring for **Cebu Technological University - Danao Campus (CTU Danao)**: manage monitoring sites, record readings (IoT device or manual form), browse filtered history, get alerts when a reading passes a limit, and compare sites on a dashboard.
 CC316 + PC3180 final project, Cvt Coders (BSIT 3A-Day).
 
 | Layer | Tech |
@@ -63,6 +63,7 @@ Any microcontroller (ESP32 + DHT22 + MQ-135, for example) can POST JSON. Without
 POST http://<server-ip>:4000/api/readings
 { "site_id": 1, "temperature": 31.2, "humidity": 68, "air_quality": 74, "source": "device" }
 ```
+Online, add the header `x-api-key: <DEVICE_KEY>`. For the simulator: `$env:API="https://<your-api>/api"; $env:DEVICE_KEY="<key>"; npm run simulate` (PowerShell).
 
 ## API
 | Method | Path | Purpose |
@@ -76,3 +77,9 @@ POST http://<server-ip>:4000/api/readings
 | PATCH, DELETE | `/api/alerts/:id/acknowledge`, `/api/alerts/:id` | acknowledge, delete |
 | GET | `/api/dashboard`, `/api/dashboard/trend?site_id&days` | per-site stats, daily averages |
 | POST | `/api/ai/insight` | Gemini summary for a site |
+
+## Online version (Vercel + Render + TiDB) and real-time
+- The dashboard updates by itself: the API pushes a message over Server-Sent Events (`GET /api/stream`) whenever a reading, site or alert changes. If the connection drops it polls every 30 s.
+- Anyone can **read**. Changing data needs a key: `ADMIN_KEY` (dashboard, "Staff: unlock editing") or `DEVICE_KEY` (sensors, `POST /api/readings` only). Send it as the `x-api-key` header.
+- Full publishing guide (GitHub, collaborators, Vercel, Render, database): `docs/DEPLOY.md`.
+- SEO and launch checklist, backlink plan, Search Console steps: `docs/SEO-CHECKLIST.md`.

@@ -27,8 +27,8 @@ r.post('/insight', async (req, res, next) => {
 
     if (!daily.length) return res.status(400).json({ error: 'This site has no readings in the last 7 days.' });
 
-    const prompt = `You are an environmental assistant for a school campus air-monitoring app.
-Site: ${site.site_name} (${site.location || 'campus'}). Limits: ${site.max_temperature} °C, ${site.max_humidity}% humidity, AQI ${site.max_air_quality}.
+    const prompt = `You are an environmental assistant for the AirSense air-monitoring app of Cebu Technological University - Danao Campus (Danao City, Cebu, Philippines).
+Site: ${site.site_name} (${site.location || 'CTU Danao Campus'}). Limits: ${site.max_temperature} °C, ${site.max_humidity}% humidity, AQI ${site.max_air_quality}.
 Daily averages for the last 7 days (JSON): ${JSON.stringify(daily)}
 Unacknowledged alerts: ${open_alerts}. Sky photo labels from our image classifier: ${JSON.stringify(skies)}.
 Task: ${question?.trim() || 'Summarize the trend, point out anything unusual, and give 2-3 practical tips for students and staff.'}

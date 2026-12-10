@@ -3,16 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AirSense</title>
+    <title>AirSense CTU Danao | Live Campus Air Quality</title>
+    <meta name="description" content="Live air quality, temperature and humidity from monitoring sites across Cebu Technological University – Danao Campus, with alerts when a limit is passed." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta name="theme-color" content="#14302E" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--GSC-->
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AirSense CTU Danao" />
+    <meta property="og:locale" content="en_PH" />
+    <meta property="og:title" content="AirSense CTU Danao | Live Campus Air Quality" />
+    <meta property="og:description" content="Live air quality, temperature and humidity from monitoring sites across Cebu Technological University – Danao Campus, with alerts when a limit is passed." />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AirSense dashboard card showing live air quality for CTU Danao Campus" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AirSense CTU Danao | Live Campus Air Quality" />
+    <meta name="twitter:description" content="Live air quality, temperature and humidity from monitoring sites across Cebu Technological University – Danao Campus, with alerts when a limit is passed." />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+    <meta name="twitter:image:alt" content="AirSense dashboard card showing live air quality for CTU Danao Campus" />
+
+    <!--PRECONNECT-->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <!-- Teachable Machine runtime (same scripts the TM export page gives you) -->
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+    <!-- Fonts load without blocking the first paint -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" /></noscript>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "__SITE_URL__/#website",
+          "url": "__SITE_URL__/",
+          "name": "AirSense CTU Danao",
+          "description": "Live campus air quality monitoring for Cebu Technological University – Danao Campus.",
+          "inLanguage": "en-PH"
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "__SITE_URL__/#app",
+          "name": "AirSense",
+          "url": "__SITE_URL__/",
+          "applicationCategory": "EnvironmentalApplication",
+          "operatingSystem": "Any (web browser)",
+          "browserRequirements": "Requires JavaScript",
+          "isAccessibleForFree": true,
+          "inLanguage": "en-PH",
+          "isPartOf": { "@id": "__SITE_URL__/#website" },
+          "about": {
+            "@type": "CollegeOrUniversity",
+            "name": "Cebu Technological University – Danao Campus",
+            "address": { "@type": "PostalAddress", "addressLocality": "Danao City", "addressRegion": "Cebu", "addressCountry": "PH" }
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>AirSense CTU Danao</h1>
+      <p>Live air quality for Cebu Technological University – Danao Campus. Please turn on JavaScript to see the dashboard.</p>
+      <p><a href="/">Dashboard</a> · <a href="/readings">Readings</a> · <a href="/sites">Sites</a> · <a href="/ai-insights">AI insights</a></p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,3 +1,12 @@
+// VITE_API_URL is empty locally (Vite proxies /api to localhost:4000) and the Render address online.
+const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+export const apiBase = BASE;
+export const assetUrl = (p) => (p && p.startsWith('/') ? BASE + p : p); // uploaded photos live on the API server
+
+const KEY = 'airsense_admin_key';
+export const getKey = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+export const setKey = (k) => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
+
 async function handle(res) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -5,11 +14,13 @@ async function handle(res) {
   }
   return res.status === 204 ? null : res.json();
 }
+// The key is only sent with changes (POST/PUT/PATCH/DELETE); plain reads stay simple and cacheable.
+const auth = (h = {}) => (getKey() ? { ...h, 'x-api-key': getKey() } : h);
 
 export const api = {
-  get: (path) => fetch('/api' + path).then(handle),
+  get: (path) => fetch(BASE + '/api' + path).then(handle),
   send: (method, path, body) =>
-    fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(handle),
-  form: (method, path, formData) => fetch('/api' + path, { method, body: formData }).then(handle),
-  del: (path) => fetch('/api' + path, { method: 'DELETE' }).then(handle),
+    fetch(BASE + '/api' + path, { method, headers: auth({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).then(handle),
+  form: (method, path, formData) => fetch(BASE + '/api' + path, { method, headers: auth(), body: formData }).then(handle),
+  del: (path) => fetch(BASE + '/api' + path, { method: 'DELETE', headers: auth() }).then(handle),
 };

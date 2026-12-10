@@ -4,6 +4,7 @@ import path from 'path';
 import { pool } from '../db.js';
 import { UPLOAD_DIR, num, removeUpload } from '../config.js';
 import { checkAlerts } from './alerts.js';
+import { broadcast } from '../realtime.js';
 
 // Photo upload: JPG/PNG/WebP up to 5 MB. Plain JSON requests (from a sensor) skip multer automatically.
 const upload = multer({
@@ -63,6 +64,7 @@ r.post('/', upload.single('photo'), async (req, res, next) => {
        req.file ? `/uploads/${req.file.filename}` : null,
        b.sky_label || null, b.sky_confidence ? num(b.sky_confidence) : null, b.notes || null, b.recorded_at || null]);
     const alerts = await checkAlerts(out.insertId, site, { temperature: t, humidity: h, air_quality: a });
+    broadcast('change', { entity: 'reading', site_id: site.site_id });
     res.status(201).json({ reading_id: out.insertId, alerts });
   } catch (e) { next(e); }
 });
@@ -100,6 +102,7 @@ r.put('/:id', upload.single('photo'), async (req, res, next) => {
       [site.site_id, t, h, a, photo, label, conf, b.notes ?? old.notes, old.reading_id]);
     await pool.query('DELETE FROM alerts WHERE reading_id = ?', [old.reading_id]); // re-evaluate against current limits
     const alerts = await checkAlerts(old.reading_id, site, { temperature: t, humidity: h, air_quality: a });
+    broadcast('change', { entity: 'reading', site_id: site.site_id });
     res.json({ reading_id: old.reading_id, alerts });
   } catch (e) { next(e); }
 });
@@ -110,6 +113,7 @@ r.delete('/:id', async (req, res, next) => {
     if (!row) return res.status(404).json({ error: 'Reading not found' });
     await pool.query('DELETE FROM readings WHERE reading_id = ?', [req.params.id]);
     removeUpload(row.photo_path);
+    broadcast('change', { entity: 'reading' });
     res.status(204).end();
   } catch (e) { next(e); }
 });

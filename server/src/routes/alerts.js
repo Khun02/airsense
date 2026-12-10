@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { broadcast } from '../realtime.js';
 
 // Compare a reading with its site's limits; store one alert per metric that is over.
 export async function checkAlerts(readingId, site, v) {
@@ -34,14 +35,18 @@ r.get('/', async (req, res, next) => {
 r.patch('/:id/acknowledge', async (req, res, next) => {
   try {
     const [out] = await pool.query('UPDATE alerts SET acknowledged = 1 WHERE alert_id = ?', [req.params.id]);
-    out.affectedRows ? res.json({ ok: true }) : res.status(404).json({ error: 'Alert not found' });
+    if (!out.affectedRows) return res.status(404).json({ error: 'Alert not found' });
+    broadcast('change', { entity: 'alert' });
+    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 
 r.delete('/:id', async (req, res, next) => {
   try {
     const [out] = await pool.query('DELETE FROM alerts WHERE alert_id = ?', [req.params.id]);
-    out.affectedRows ? res.status(204).end() : res.status(404).json({ error: 'Alert not found' });
+    if (!out.affectedRows) return res.status(404).json({ error: 'Alert not found' });
+    broadcast('change', { entity: 'alert' });
+    res.status(204).end();
   } catch (e) { next(e); }
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useTick } from '../live.js';
 
 const blank = { site_name: '', location: '', max_temperature: 35, max_humidity: 85, max_air_quality: 100 };
 
@@ -8,9 +9,10 @@ export default function Sites() {
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
   const [err, setErr] = useState('');
+  const tick = useTick();
 
   const load = () => api.get('/sites').then(setSites).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [tick]); // eslint-disable-line
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e) {
@@ -30,7 +32,7 @@ export default function Sites() {
     <section>
       <header className="page-head"><h2>Monitoring sites</h2></header>
       {err && <p className="error" role="alert">{err}</p>}
-      <form className="panel form" onSubmit={submit}>
+      <form className="panel form admin-only" onSubmit={submit}>
         <h3>{editId ? 'Edit site' : 'Add a site'}</h3>
         <label>Name<input required value={form.site_name} onChange={set('site_name')} /></label>
         <label>Location<input value={form.location} onChange={set('location')} /></label>
@@ -44,13 +46,13 @@ export default function Sites() {
       </form>
       <div className="panel table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Location</th><th>Temp limit</th><th>Humidity limit</th><th>AQI limit</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Location</th><th>Temp limit</th><th>Humidity limit</th><th>AQI limit</th><th className="admin-only"></th></tr></thead>
           <tbody>
             {sites.map((s) => (
               <tr key={s.site_id}>
                 <td><strong>{s.site_name}</strong></td><td>{s.location}</td>
                 <td>{Number(s.max_temperature)} °C</td><td>{Number(s.max_humidity)}%</td><td>{s.max_air_quality}</td>
-                <td className="actions"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></td>
+                <td className="actions admin-only"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></td>
               </tr>
             ))}
             {!sites.length && <tr><td colSpan="6" className="empty">No sites yet. Add your first one above.</td></tr>}

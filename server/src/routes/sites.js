@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { broadcast } from '../realtime.js';
 import { num, removeUpload } from '../config.js';
 
 const r = Router();
@@ -31,6 +32,7 @@ r.post('/', async (req, res, next) => {
     const [out] = await pool.query(
       'INSERT INTO sites (site_name, location, max_temperature, max_humidity, max_air_quality) VALUES (?,?,?,?,?)',
       [s.site_name, s.location, s.max_temperature, s.max_humidity, s.max_air_quality]);
+    broadcast('change', { entity: 'site' });
     res.status(201).json({ site_id: out.insertId, ...s });
   } catch (e) { next(e); }
 });
@@ -42,7 +44,9 @@ r.put('/:id', async (req, res, next) => {
     const [out] = await pool.query(
       'UPDATE sites SET site_name=?, location=?, max_temperature=?, max_humidity=?, max_air_quality=? WHERE site_id=?',
       [s.site_name, s.location, s.max_temperature, s.max_humidity, s.max_air_quality, req.params.id]);
-    out.affectedRows ? res.json({ site_id: Number(req.params.id), ...s }) : res.status(404).json({ error: 'Site not found' });
+    if (!out.affectedRows) return res.status(404).json({ error: 'Site not found' });
+    broadcast('change', { entity: 'site' });
+    res.json({ site_id: Number(req.params.id), ...s });
   } catch (e) { next(e); }
 });
 
@@ -52,6 +56,7 @@ r.delete('/:id', async (req, res, next) => {
     const [out] = await pool.query('DELETE FROM sites WHERE site_id = ?', [req.params.id]);
     if (!out.affectedRows) return res.status(404).json({ error: 'Site not found' });
     photos.forEach((p) => removeUpload(p.photo_path));
+    broadcast('change', { entity: 'site' });
     res.status(204).end();
   } catch (e) { next(e); }
 });
