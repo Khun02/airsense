@@ -2,11 +2,13 @@ import { useState } from 'react';
 import Dashboard from './components/Dashboard.jsx';
 import Readings from './components/Readings.jsx';
 import Sites from './components/Sites.jsx';
+import Insights from './components/Insights.jsx';
 
 const TABS = [
   ['dashboard', 'Dashboard'],
   ['readings', 'Readings'],
   ['sites', 'Sites'],
+  ['insights', 'AI insights'],
 ];
 
 export default function App() {
@@ -28,6 +30,7 @@ export default function App() {
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'readings' && <Readings />}
         {tab === 'sites' && <Sites />}
+        {tab === 'insights' && <Insights />}
       </main>
     </div>
   );

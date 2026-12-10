@@ -6,6 +6,7 @@ import sites from './routes/sites.js';
 import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
 import dashboard from './routes/dashboard.js';
+import ai from './routes/ai.js';
 
 const app = express();
 app.use(cors());
@@ -17,6 +18,7 @@ app.use('/api/sites', sites);
 app.use('/api/readings', readings);
 app.use('/api/alerts', alerts);
 app.use('/api/dashboard', dashboard);
+app.use('/api/ai', ai);
 
 app.use((err, req, res, _next) => {
   console.error(err);
