@@ -52,29 +52,31 @@ export default function WeatherBackground() {
     let engine;
     try { engine = createWeatherEngine(ref.current); } catch (e) { console.warn('Weather background off:', e); return undefined; }
     let stop = false;
+    // The background must never break the page: any problem just leaves a plain sky
+    const show = (w) => { try { engine.set(describe(w)); } catch (e) { console.warn('Weather background:', e); } };
     const q = new URLSearchParams(window.location.search);
     const raw = (q.get('wx') || '').toLowerCase();
     const key = ALIAS[raw] || raw;
     if (PREVIEW[key]) {
       const p = PREVIEW[key];
       const night = q.has('night') && q.get('night') !== '0';
-      engine.set(describe({
+      show({
         code: p.code, isDay: night ? 0 : 1,
         cover: q.has('cover') ? +q.get('cover') : null,
         wind: q.has('wind') ? +q.get('wind') : p.wind ?? 8,
         hour: q.has('hour') ? +q.get('hour') : night ? 22 : 12,
-      }));
-      return () => engine.destroy();
+      });
+      return () => { try { engine.destroy(); } catch { /* ignore */ } };
     }
     const load = () =>
       fetch(URL).then((r) => r.json()).then((d) => {
         const c = d?.current;
-        if (!stop && c) engine.set(describe({ code: c.weather_code, isDay: c.is_day, cover: c.cloud_cover, wind: c.wind_speed_10m, hour: manilaHour() }));
+        if (!stop && c) show({ code: c.weather_code, isDay: c.is_day, cover: c.cloud_cover, wind: c.wind_speed_10m, hour: manilaHour() });
       }).catch(() => {}); // no weather? the default sky stays
-    engine.set(describe({ code: 2, isDay: manilaHour() >= 6 && manilaHour() < 18 ? 1 : 0, cover: null, wind: 8, hour: manilaHour() }));
+    show({ code: 2, isDay: manilaHour() >= 6 && manilaHour() < 18 ? 1 : 0, cover: null, wind: 8, hour: manilaHour() });
     load();
     const t = setInterval(load, 15 * 60 * 1000);
-    return () => { stop = true; clearInterval(t); engine.destroy(); };
+    return () => { stop = true; clearInterval(t); try { engine.destroy(); } catch { /* ignore */ } };
   }, []);
 
   return <div ref={ref} className="wx-root" aria-hidden="true" />;

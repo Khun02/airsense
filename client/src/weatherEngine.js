@@ -213,6 +213,14 @@ export function createWeatherEngine(root) {
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
+    try { step(now); } catch (e) {
+      // Something went wrong while drawing: stop animating and show the plain gradient instead
+      cancelAnimationFrame(raf); console.warn('Weather background stopped:', e);
+      root.classList.add('wx-fallback'); sky.remove(); fx.remove();
+    }
+  }
+
+  function step(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     time += reduce ? dt * 0.15 : dt;
     frame++;
