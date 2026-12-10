@@ -2,6 +2,10 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { UPLOAD_DIR, removeUpload } from './config.js';
+import sites from './routes/sites.js';
+import readings from './routes/readings.js';
+import alerts from './routes/alerts.js';
+import dashboard from './routes/dashboard.js';
 
 const app = express();
 app.use(cors());
@@ -9,6 +13,10 @@ app.use(express.json());
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/sites', sites);
+app.use('/api/readings', readings);
+app.use('/api/alerts', alerts);
+app.use('/api/dashboard', dashboard);
 
 app.use((err, req, res, _next) => {
   console.error(err);
