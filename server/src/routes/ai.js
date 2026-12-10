@@ -34,7 +34,7 @@ Unacknowledged alerts: ${open_alerts}. Sky photo labels from our image classifie
 Task: ${question?.trim() || 'Summarize the trend, point out anything unusual, and give 2-3 practical tips for students and staff.'}
 Answer in plain language for students, under 150 words. Do not invent numbers that are not in the data.`;
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
