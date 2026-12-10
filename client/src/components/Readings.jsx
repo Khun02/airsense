@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { aqiBand, fmtDate } from '../util.js';
+import SkyCheck from './SkyCheck.jsx';
 
 const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', notes: '' };
 
@@ -11,6 +12,7 @@ export default function Readings() {
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
   const [photo, setPhoto] = useState(null);
+  const [sky, setSky] = useState(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -22,13 +24,14 @@ export default function Readings() {
   useEffect(load, [filter]); // eslint-disable-line
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const reset = () => { setForm(blank); setEditId(null); setPhoto(null); };
+  const reset = () => { setForm(blank); setEditId(null); setPhoto(null); setSky(null); };
 
   async function submit(e) {
     e.preventDefault(); setErr(''); setMsg('');
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => fd.append(k, v));
     if (photo) fd.append('photo', photo);
+    if (photo && sky) { fd.append('sky_label', sky.label); fd.append('sky_confidence', sky.confidence); }
     try {
       const out = await (editId ? api.form('PUT', `/readings/${editId}`, fd) : api.form('POST', '/readings', fd));
       setMsg(out.alerts.length ? `Saved. Over limit: ${out.alerts.map((a) => a.metric.replace('_', ' ')).join(', ')}.` : 'Saved.');
@@ -37,7 +40,7 @@ export default function Readings() {
   }
 
   const edit = (r) => {
-    setEditId(r.reading_id); setPhoto(null);
+    setEditId(r.reading_id); setPhoto(null); setSky(null);
     setForm({ site_id: r.site_id, temperature: r.temperature, humidity: r.humidity, air_quality: r.air_quality, notes: r.notes || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -67,6 +70,8 @@ export default function Readings() {
         <label className="wide">Sky photo (optional)
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files[0] || null)} />
         </label>
+        <div className="wide"><SkyCheck file={photo} onResult={setSky} /></div>
+        {sky && <p className="wide muted">Classifier says <strong>{sky.label}</strong> ({Math.round(sky.confidence * 100)}%). It will be saved with this reading.</p>}
         <div className="actions">
           <button type="submit">{editId ? 'Save changes' : 'Save reading'}</button>
           {editId && <button type="button" className="ghost" onClick={reset}>Cancel</button>}
