@@ -297,3 +297,25 @@ main { max-width: 1680px; }
 #root .trend-box { display: flex; flex-direction: column; } #root .trend-box .chart-box { flex: 1; min-height: 220px; }
 .hour-full .chart-box { height: 300px; }
 @media (max-width: 980px) { .site-grid.solo { grid-template-columns: 1fr; } .site-grid.solo > .site:first-child { grid-row: auto; } #root .site-grid.solo .forecast, #root .site-grid.solo .trend-box { grid-column: auto; } }
+
+/* ===== Login / register / reset: matches the redesign ===== */
+.auth-card { width: min(100%, 54rem); display: grid; grid-template-columns: 1fr 1.15fr; border-radius: 20px; background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 24px 60px rgba(8,40,40,.3); }
+.auth-brand { background: linear-gradient(160deg, var(--teal2), var(--teal)); padding: 2.2rem 2rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.auth-logo { display: flex; gap: .7rem; align-items: center; }
+.auth-logo img { border-radius: 10px; background: #fff; padding: 4px; }
+.auth-logo strong { display: block; font-size: 1.6rem; line-height: 1.1; color: #fff; } .auth-logo span { color: #A9CFCB; font-size: .85rem; }
+.auth-lead { font-size: 1.25rem; font-weight: 700; color: #fff; line-height: 1.35; }
+.auth-points { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; color: #D5E8E6; font-size: .92rem; }
+.auth-points li { display: flex; gap: .6rem; align-items: flex-start; }
+.auth-points li::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: .45rem; border-radius: 50%; background: #4ADE6B; }
+.auth-body { padding: 2.2rem 2.2rem 2rem; }
+.auth h2 { font-size: 1.6rem; color: var(--ink); }
+.auth input:not([type='checkbox']) { padding: .7rem .85rem; }
+.auth button:not(.link) { width: 100%; padding: .75rem 1rem; border-radius: 10px; font-weight: 700; }
+#root .auth .secondary { background: #fff; border: 1.5px solid var(--pine); }
+.auth .or { display: flex; align-items: center; gap: .8rem; font-size: .85rem; }
+.auth .or::before, .auth .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.auth a, .auth a:visited { color: var(--pine); font-weight: 600; }
+p.auth { color: var(--ink); font-weight: 600; text-align: center; }
+@media (max-width: 760px) { .auth-card { grid-template-columns: 1fr; width: min(100%, 26rem); } .auth-brand { padding: 1.5rem 1.6rem; gap: .8rem; } .auth-points { display: none; } .auth-body { padding: 1.6rem; } }

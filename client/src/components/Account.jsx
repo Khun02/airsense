@@ -83,7 +83,15 @@ export function AuthScreen({ path, go, onSignIn }) {
   return (
     <main className="auth">
       <div className="auth-card">
-        <div className="auth-brand"><strong>AirSense</strong><span>Live air quality at CTU Danao Campus</span></div>
+        <div className="auth-brand">
+          <div className="auth-logo"><img src="/favicon.svg" alt="" width="40" height="40" /><div><strong>AirSense</strong><span>CTU Danao</span></div></div>
+          <p className="auth-lead">Live air quality at CTU Danao Campus.</p>
+          <ul className="auth-points">
+            <li>AQI, temperature and humidity, updated live</li>
+            <li>Alerts when a site passes its limit</li>
+            <li>A 5-day air quality forecast</li>
+          </ul>
+        </div>
         <div className="auth-body">
           <h2>{title}</h2>
           <EmailForm key={mode} mode={mode} done={done} />
