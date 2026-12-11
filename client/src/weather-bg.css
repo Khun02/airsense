@@ -1,6 +1,7 @@
 /* Live weather background. Sits behind everything; page content is lifted above it. */
 .wx-root { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #b3d5eb; }
-#root > :not(.wx-root) { position: relative; z-index: 1; }
+/* Skip the fixed overlays (dialog, toasts, cookie banner) - forcing position: relative on them dropped them to the bottom of the page */
+#root > :not(.wx-root):not(.modal-bg):not(.toasts):not(.cookies) { position: relative; z-index: 1; }
 .wx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* If the browser can't draw WebGL, show a calm gradient instead */

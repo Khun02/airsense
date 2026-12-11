@@ -12,9 +12,11 @@ export default function Toaster() {
   useEffect(() => {
     if (!d) return undefined;
     okRef.current?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden'; // page behind the dialog does not scroll
     const key = (e) => { if (e.key === 'Escape') d.done(false); };
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = prev; };
   }, [d]);
 
   return (
