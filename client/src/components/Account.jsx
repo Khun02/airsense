@@ -43,6 +43,20 @@ function Social({ user, done, run }) {
   </>);
 }
 
+// Password box with an eye button to show or hide what was typed
+const EYE = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
+const SLASH = 'M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2';
+function Pw({ show, toggle, ...input }) {
+  return (
+    <span className="pw">
+      <input type={show ? 'text' : 'password'} {...input} />
+      <button type="button" className="eye" onClick={toggle} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={show ? SLASH : EYE} /></svg>
+      </button>
+    </span>
+  );
+}
+
 function EmailForm({ mode, email = '', done }) {
   const [sent, setSent] = useState(false), [show, setShow] = useState(false);
   const [v, setV] = useState({ email, password: '', confirm: '', code: '' });
@@ -59,16 +73,15 @@ function EmailForm({ mode, email = '', done }) {
       done(await call(mode === 'register' ? '/verify' : '/reset', v));
     });
   };
-  const type = show ? 'text' : 'password';
   return (
     <form onSubmit={submit}>
       {msg && <p className="notice" role="status">{msg}</p>}
+      {!sent && mode !== 'login' && <p className="hint">{mode === 'register' ? 'We’ll email you a 6-digit code to confirm the address is yours.' : 'We’ll email you a 6-digit code to reset your password.'}</p>}
       <label>Email<input type="email" autoComplete="email" readOnly={sent} {...field('email')} /></label>
-      {(mode !== 'forgot' || sent) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<input type={type} minLength={8} autoComplete={creating ? 'new-password' : 'current-password'} {...field('password')} /></label>}
-      {creating && <label>Confirm password<input type={type} minLength={8} autoComplete="new-password" {...field('confirm')} /></label>}
-      {(mode !== 'forgot' || sent) && <label className="check"><input type="checkbox" checked={show} onChange={() => setShow(!show)} />Show password</label>}
+      {(mode !== 'forgot' || sent) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<Pw show={show} toggle={() => setShow(!show)} minLength={8} autoComplete={creating ? 'new-password' : 'current-password'} {...field('password')} /></label>}
+      {creating && <label>Confirm password<Pw show={show} toggle={() => setShow(!show)} minLength={8} autoComplete="new-password" {...field('confirm')} /></label>}
       {sent && <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} {...field('code')} /></label>}
-      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : !sent ? 'Send code' : mode === 'register' ? 'Create account' : 'Reset password'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : !sent ? (mode === 'register' ? 'Email me a verification code' : 'Email me a reset code') : mode === 'register' ? 'Create account' : 'Reset password'}</button>
       {sent && <button type="button" className="link" disabled={busy} onClick={() => run(request)}>Send a new code</button>}
       {sent && <button type="button" className="link" onClick={() => { setSent(false); setMsg(''); }}>Use a different email</button>}
     </form>

@@ -338,3 +338,12 @@ p.auth { color: var(--ink); font-weight: 600; text-align: center; }
 .legal p { margin: 0; max-width: 68ch; }
 .legal a:not(.legal-back):not(.legal-brand), .legal a:visited:not(.legal-back):not(.legal-brand) { color: var(--pine); }
 @media (max-width: 640px) { #root .legal { margin: 1rem; padding: 1.4rem; } .legal h2 { font-size: 1.6rem; } }
+
+/* ===== Password eye button + hint ===== */
+.pw { position: relative; display: block; margin-top: .3rem; }
+.pw input { width: 100%; padding-right: 2.9rem !important; }
+#root .pw .eye { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); width: 2.3rem; height: 2.3rem; padding: 0;
+  display: grid; place-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+#root .pw .eye:hover { background: #EEF4F3; color: var(--pine); }
+.eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.auth .hint, .account .hint { margin: 0; color: var(--muted); font-size: .9rem; }
