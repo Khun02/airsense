@@ -12,6 +12,8 @@ export default function Alerts() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [err, setErr] = useState('');
   const tick = useTick();
+  const [open, setOpen] = useState(0);
+  useEffect(() => { api.get(`/alerts?limit=${PAGE}&offset=0&acknowledged=0`).then((r) => setOpen(r.length)).catch(() => {}); }, [tick]);
 
   const url = (offset) => `/alerts?limit=${PAGE}&offset=${offset}${status ? `&acknowledged=${status}` : ''}`;
   const load = () => api.get(url(0)).then((r) => { setRows(r); setHasMore(r.length === PAGE); }).catch((e) => setErr(e.message));
@@ -27,9 +29,15 @@ export default function Alerts() {
 
   return (
     <section>
-      <header className="page-head"><h2>Alert history</h2></header>
+      <header className="page-head ph-alerts"><h2>Alerts</h2><p className="muted">Air quality alerts and system notifications</p></header>
+      <div className={`banner ${open ? 'warn' : 'ok'}`} role="status">
+        <span className="banner-ico" aria-hidden="true">{open ? '!' : '✓'}</span>
+        <div><strong>{open ? `${open}${open === PAGE ? '+' : ''} active alert${open === 1 ? '' : 's'}` : 'No active alerts'}</strong>
+          <p>{open ? 'A limit was passed. Review the open alerts below.' : 'Air quality is within a safe and healthy range.'}</p></div>
+      </div>
       {err && <p className="error" role="alert">{err}</p>}
       <div className="panel">
+        <div className="row"><h3 className="h-ico">Alert history</h3>
         <div className="filters">
           <label>Status
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -38,18 +46,18 @@ export default function Alerts() {
               <option value="1">Acknowledged</option>
             </select>
           </label>
-        </div>
+        </div></div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>When</th><th>Site</th><th>Metric</th><th>Alert</th><th>Status</th><th className="admin-only"></th></tr></thead>
+            <thead><tr><th>Date and time</th><th>Site</th><th>Metric</th><th>Alert</th><th>Status</th><th className="admin-only"></th></tr></thead>
             <tbody>
               {rows.map((a) => (
                 <tr key={a.alert_id}>
                   <td>{fmtDate(a.recorded_at)}</td>
                   <td>{a.site_name}</td>
-                  <td>{METRIC_LABEL[a.metric] || a.metric}</td>
+                  <td><span className={`metric m-${a.metric}`}>{METRIC_LABEL[a.metric] || a.metric}</span></td>
                   <td>{a.message}</td>
-                  <td>{a.acknowledged ? 'Acknowledged' : 'Open'}</td>
+                  <td><span className={`tag ${a.acknowledged ? '' : 'open'}`}>{a.acknowledged ? 'Resolved' : 'Open'}</span></td>
                   <td className="actions admin-only">{!a.acknowledged && <button className="ghost" onClick={() => acknowledge(a.alert_id)}>Acknowledge</button>}</td>
                 </tr>
               ))}

@@ -30,7 +30,7 @@ export default function Sites() {
 
   return (
     <section>
-      <header className="page-head"><h2>Monitoring sites</h2></header>
+      <header className="page-head ph-sites"><h2>Sites</h2><p className="muted">Manage and monitor air quality sites</p></header>
       {err && <p className="error" role="alert">{err}</p>}
       <form className="panel form admin-only" onSubmit={submit}>
         <h3>{editId ? 'Edit site' : 'Add a site'}</h3>
@@ -44,20 +44,21 @@ export default function Sites() {
           {editId && <button type="button" className="ghost" onClick={() => { setEditId(null); setForm(blank); }}>Cancel</button>}
         </div>
       </form>
-      <div className="panel table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Location</th><th>Temp limit</th><th>Humidity limit</th><th>AQI limit</th><th className="admin-only"></th></tr></thead>
-          <tbody>
-            {sites.map((s) => (
-              <tr key={s.site_id}>
-                <td><strong>{s.site_name}</strong></td><td>{s.location}</td>
-                <td>{Number(s.max_temperature)} °C</td><td>{Number(s.max_humidity)}%</td><td>{s.max_air_quality}</td>
-                <td className="actions admin-only"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></td>
-              </tr>
-            ))}
-            {!sites.length && <tr><td colSpan="6" className="empty">No sites yet. Add your first one above.</td></tr>}
-          </tbody>
-        </table>
+      <h3 className="h-ico">Monitoring sites</h3>
+      <div className="site-cards">
+        {sites.map((s) => (
+          <article className="panel site-card" key={s.site_id}>
+            <div className="row"><h4>{s.site_name}</h4><span className="tag">Active</span></div>
+            <p className="muted small loc">{s.location || 'No location set'}</p>
+            <dl>
+              <dt>Temperature limit</dt><dd>≤ {Number(s.max_temperature)} °C</dd>
+              <dt>Humidity limit</dt><dd>≤ {Number(s.max_humidity)} %</dd>
+              <dt>AQI limit</dt><dd>≤ {s.max_air_quality}</dd>
+            </dl>
+            <div className="actions admin-only"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></div>
+          </article>
+        ))}
+        {!sites.length && <p className="panel empty">No sites yet. Staff can add the first one above.</p>}
       </div>
     </section>
   );

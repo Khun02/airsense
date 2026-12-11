@@ -60,7 +60,7 @@ export default function Dashboard() {
 
   return (
     <section>
-      <header className="page-head"><h2>Dashboard</h2></header>
+      <header className="page-head ph-dash"><h2>Dashboard</h2><p className="muted">Real-time air quality at CTU Danao Campus</p></header>
       {err && <p className="error" role="alert">{err}</p>}
       {!sites.length && !err && <p className="empty">No sites yet. Add one under Sites, then record or simulate readings.</p>}
 

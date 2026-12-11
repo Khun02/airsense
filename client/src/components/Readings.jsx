@@ -70,7 +70,7 @@ export default function Readings() {
 
   return (
     <section>
-      <header className="page-head"><h2>Readings</h2></header>
+      <header className="page-head ph-readings"><h2>Readings</h2><p className="muted">Detailed air quality readings and historical data</p></header>
       {err && <p className="error" role="alert">{err}</p>}
       {msg && <p className="ok" role="status">{msg}</p>}
 

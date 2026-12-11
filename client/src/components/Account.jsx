@@ -113,11 +113,11 @@ export default function Settings({ user, setUser }) {
   };
   return (
     <section>
-      <header className="page-head"><h2>Settings</h2></header>
+      <header className="page-head ph-settings"><h2>Settings</h2><p className="muted">Manage your account, security and app preferences</p></header>
       {msg && <p className="panel" role="status">{msg}</p>}
       <div className="settings">
         <div className="panel account">
-          <h3>Profile</h3>
+          <h3 className="h-ico">Profile and account</h3>
           <img className="avatar" src={assetUrl(user.avatar) || '/avatar.svg'} alt="Your profile picture" />
           <form onSubmit={save}>
             <label>Username<input name="username" defaultValue={user.username} maxLength={60} /></label>
