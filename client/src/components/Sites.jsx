@@ -1,9 +1,45 @@
 import { useEffect, useState } from 'react';
-import { aqiBand } from '../util.js';
+import { aqiBand, fmtDate } from '../util.js';
 import { api } from '../api.js';
 import { useTick } from '../live.js';
 
 const blank = { site_name: '', location: '', max_temperature: 35, max_humidity: 85, max_air_quality: 100 };
+
+// Live reading for one site, measured against that site's own alert limits
+function Meter({ label, value, unit, limit, color }) {
+  const pct = Math.min(100, Math.round((value / limit) * 100));
+  const tone = pct >= 100 ? 'var(--bad)' : pct >= 85 ? 'var(--sens)' : color;
+  return (
+    <div className="meter">
+      <div className="row"><span>{label}</span><strong>{value}{unit}</strong></div>
+      <div className="bar" role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={limit}><i style={{ width: `${pct}%`, background: tone }} /></div>
+      <span className="muted small">{pct >= 100 ? 'Over the limit' : `${pct}% of the ${limit}${unit} limit`}</span>
+    </div>
+  );
+}
+
+function Conditions({ site, d }) {
+  const l = d?.latest, b = l && aqiBand(l.air_quality);
+  if (!l) return <div className="panel conditions"><h3 className="h-ico">Current conditions</h3><p className="empty">No readings yet. They appear here as soon as the first one arrives.</p></div>;
+  return (
+    <div className="panel conditions">
+      <div className="row"><h3 className="h-ico">Current conditions</h3><span className="muted small">Updated {fmtDate(l.recorded_at)}</span></div>
+      <div className="aqi-now" style={{ '--c': b.color }}>
+        <strong>{l.air_quality}</strong>
+        <div><span className="tag" style={{ background: `${b.color}22`, color: b.color }}>{b.label}</span><p>{b.tip}</p></div>
+      </div>
+      <Meter label="Temperature" value={Number(l.temperature)} unit=" °C" limit={Number(site.max_temperature)} color="#E0B21A" />
+      <Meter label="Humidity" value={Number(l.humidity)} unit=" %" limit={Number(site.max_humidity)} color="#2D8FD5" />
+      <Meter label="Air quality (AQI)" value={Number(l.air_quality)} unit="" limit={Number(site.max_air_quality)} color="#3FA34D" />
+      <dl className="aqi-range">
+        <div><dt>Lowest AQI</dt><dd>{d.lowest_aqi ?? '–'}</dd></div>
+        <div><dt>Average AQI</dt><dd>{d.avg_aqi ?? '–'}</dd></div>
+        <div><dt>Highest AQI</dt><dd>{d.highest_aqi ?? '–'}</dd></div>
+        <div><dt>Readings</dt><dd>{Number(d.readings_count).toLocaleString()}</dd></div>
+      </dl>
+    </div>
+  );
+}
 
 export default function Sites() {
   const [cmp, setCmp] = useState([]);
@@ -51,7 +87,8 @@ export default function Sites() {
       <h3 className="h-ico">Monitoring sites</h3>
       <div className="site-cards">
         {sites.map((s) => (
-          <article className="panel site-card" key={s.site_id}>
+          <div className="site-row" key={s.site_id}>
+          <article className="panel site-card">
             <div className="row"><h4>{s.site_name}</h4><span className="tag">Active</span></div>
             <img className="site-photo" src="/campus.jpg" alt={`${s.site_name} building`} loading="lazy" />
             <p className="muted small loc">{s.location || 'No location set'}</p>
@@ -62,29 +99,10 @@ export default function Sites() {
             </dl>
             <div className="actions admin-only"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></div>
           </article>
+          <Conditions site={s} d={cmp.find((c) => c.site_id === s.site_id)} />
+          </div>
         ))}
         {!sites.length && <p className="panel empty">No sites yet. Staff can add the first one above.</p>}
-      </div>
-      <div className="panel table-wrap compare">
-        <h3 className="h-ico">Site comparison</h3>
-        <table>
-          <thead><tr><th>Site</th><th>Temperature</th><th>Humidity</th><th>AQI</th><th>Status</th></tr></thead>
-          <tbody>
-            {cmp.map((c) => {
-              const l = c.latest, b = l && aqiBand(l.air_quality);
-              return (
-                <tr key={c.site_id}>
-                  <td><strong>{c.site_name}</strong></td>
-                  <td>{l ? `${Number(l.temperature)} °C` : '–'}</td>
-                  <td>{l ? `${Number(l.humidity)} %` : '–'}</td>
-                  <td><strong style={{ color: b?.color }}>{l ? l.air_quality : '–'}</strong></td>
-                  <td>{b ? <span className="tag" style={{ background: `${b.color}22`, color: b.color }}>{b.label}</span> : <span className="muted small">No readings yet</span>}</td>
-                </tr>
-              );
-            })}
-            {!cmp.length && <tr><td colSpan="5" className="empty">No readings to compare yet.</td></tr>}
-          </tbody>
-        </table>
       </div>
     </section>
   );
