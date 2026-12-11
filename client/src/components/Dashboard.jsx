@@ -169,10 +169,10 @@ export default function Dashboard() {
                       <td><strong>{label}</strong></td>
                       <td>{show(p.today[key], unit)}</td>
                       <td>{show(p.yesterday[key], unit)}</td>
-                      <td className={changeClass(p.today[key], p.yesterday[key])}>{change(p.today[key], p.yesterday[key], digits)}</td>
+                      <td><span className={changeClass(p.today[key], p.yesterday[key])}>{change(p.today[key], p.yesterday[key], digits)}</span></td>
                       <td>{show(p.this_week[key], unit)}</td>
                       <td>{show(p.last_week[key], unit)}</td>
-                      <td className={changeClass(p.this_week[key], p.last_week[key])}>{change(p.this_week[key], p.last_week[key], digits)}</td>
+                      <td><span className={changeClass(p.this_week[key], p.last_week[key])}>{change(p.this_week[key], p.last_week[key], digits)}</span></td>
                     </tr>
                   ))}
                   <tr className="muted small">

@@ -4,3 +4,13 @@ dist
 server/uploads/*
 !server/uploads/.gitkeep
 .DS_Store
+
+# Archives / downloads (never commit)
+*.zip
+*.rar
+*.7z
+
+# Editor / OS
+.vscode/
+Thumbs.db
+*.log

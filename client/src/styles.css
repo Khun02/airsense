@@ -565,3 +565,7 @@ img, svg, canvas, video { max-width: 100%; }
 #root .area-pop button:hover { background: #EEF4F3; }
 #root .area-pop button.off { color: #B9362A; }
 #root .area-pop button.off:hover { background: #FDE8E4; }
+
+/* Change colours in the compare table: up = red, down = green */
+#root .change-up { color: #d62d20 !important; font-weight: 700; }
+#root .change-down { color: #1e8449 !important; font-weight: 700; }
