@@ -15,6 +15,22 @@ const getJson = async (url) => {
   return res.json();
 };
 
+// Temperature + humidity: Open-Meteo first, MET Norway (yr.no) if Open-Meteo refuses or is down.
+export async function weatherFor(la, lo) {
+  try {
+    const w = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m`);
+    const t = w?.current?.temperature_2m, h = w?.current?.relative_humidity_2m;
+    if (typeof t === 'number' && typeof h === 'number') return { temperature: t, humidity: h };
+    throw new Error('no weather data');
+  } catch (e) {
+    console.log('Area: Open-Meteo weather failed, trying MET Norway:', e.message);
+    const m = await getJson(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${Number(la).toFixed(4)}&lon=${Number(lo).toFixed(4)}`);
+    const d = m?.properties?.timeseries?.[0]?.data?.instant?.details;
+    if (typeof d?.air_temperature !== 'number' || typeof d?.relative_humidity !== 'number') throw new Error('MET Norway returned no weather data');
+    return { temperature: d.air_temperature, humidity: Math.round(d.relative_humidity * 10) / 10 };
+  }
+}
+
 // 40 lookups per IP per 10 minutes, so nobody can burn the free Open-Meteo allowance.
 const hits = new Map();
 function limit(req, res, next) {
@@ -38,17 +54,21 @@ r.get('/', limit, async (req, res, next) => {
     let hit = cache.get(key);
     if (!hit || Date.now() - hit.at > TTL) {
       const [w, a] = await Promise.allSettled([
-        getJson(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m`),
+        weatherFor(la, lo),
         getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${la}&longitude=${lo}&current=us_aqi`),
       ]);
-      const t = w.status === 'fulfilled' ? w.value?.current?.temperature_2m : null;
-      const h = w.status === 'fulfilled' ? w.value?.current?.relative_humidity_2m : null;
+      if (w.status === 'rejected') console.log('Area: weather unavailable:', w.reason?.message);
+      if (a.status === 'rejected') console.log('Area: air quality unavailable:', a.reason?.message);
+      const t = w.status === 'fulfilled' ? w.value.temperature : null;
+      const h = w.status === 'fulfilled' ? w.value.humidity : null;
       const q = a.status === 'fulfilled' ? a.value?.current?.us_aqi : null;
       if (typeof t !== 'number' && typeof h !== 'number' && typeof q !== 'number') {
         return res.status(502).json({ error: 'Could not load data for your area right now. Try again in a minute.' });
       }
+      const partial = typeof t !== 'number' || typeof h !== 'number' || typeof q !== 'number';
       hit = {
-        at: Date.now(),
+        at: partial ? Date.now() - TTL + 60 * 1000 : Date.now(), // an incomplete answer is retried after 1 minute
+        shown: Date.now(),
         temperature: typeof t === 'number' ? t : null,
         humidity: typeof h === 'number' ? h : null,
         air_quality: typeof q === 'number' ? Math.round(q) : null,
@@ -62,7 +82,7 @@ r.get('/', limit, async (req, res, next) => {
       km_from_campus: Math.round(km(lat, lon, CAMPUS.lat, CAMPUS.lon)),
       temperature: hit.temperature, humidity: hit.humidity, air_quality: hit.air_quality,
       source: 'Open-Meteo model data',
-      updated_at: new Date(hit.at).toISOString(),
+      updated_at: new Date(hit.shown).toISOString(),
     });
   } catch (e) { next(e); }
 });
