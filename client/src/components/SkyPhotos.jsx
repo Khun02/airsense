@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useState } from 'react';
 import { apiBase, assetUrl, getKey } from '../api.js';
 import { fmtDate } from '../util.js';
@@ -43,8 +44,8 @@ export default function SkyPhotos() {
   const shown = (list || []).filter((p) => (range === 'today' ? ymd(p.created_at) === ymd(now) : range === 'week' ? now - new Date(p.created_at) < 7 * DAY : true)
     && `${p.caption || ''} ${p.username} ${p.sky_label || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const pages = Math.max(1, Math.ceil(shown.length / PER)), cur = Math.min(pg, pages), slice = shown.slice((cur - 1) * PER, cur * PER);
-  const act = async (fn) => { setErr(''); setBusy(true); try { await fn(); await load(); } catch (e) { setErr(e.message); } setBusy(false); };
-  const submit = (e, fn) => { e.preventDefault(); const form = e.target; act(async () => { await fn(new FormData(form)); form.reset(); }); };
+  const act = async (fn, ok) => { setErr(''); setBusy(true); try { await fn(); await load(); if (ok) notify('success', ok); } catch (e) { fail(e); setErr(e.message); } setBusy(false); };
+  const submit = (e, fn, ok) => { e.preventDefault(); const form = e.target; act(async () => { await fn(new FormData(form)); form.reset(); }, ok); };
 
   return (
     <section>
@@ -55,7 +56,7 @@ export default function SkyPhotos() {
         <div><span>Last 7 days</span><strong>{list ? week : '–'}</strong></div>
         <button type="button" onClick={() => setShow((v) => !v)} aria-expanded={show}>{show ? 'Close' : 'Capture now'}</button>
       </div>
-      {show && <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }))}>
+      {show && <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }), 'Photo posted.')}>
         <label>Your sky photo<input name="file" type="file" accept="image/*" required /></label>
         <label>Caption<input name="caption" maxLength={300} placeholder="How does the sky look?" /></label>
         <button type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Post photo'}</button>
@@ -92,10 +93,10 @@ export default function SkyPhotos() {
           {p.sky_label && <span className="tag">AI: {p.sky_label} {Math.round(p.sky_confidence * 100)}%</span>}
           <div className="reacts">
             {p.reacts.map((x) => <button key={x.emoji} className={x.on ? 'on' : ''} aria-pressed={x.on} onClick={() => act(() => posts(`/${p.post_id}/react`, { emoji: x.emoji }))}>{x.emoji} {x.count}</button>)}
-            {(!!p.mine || getKey()) && <button onClick={() => window.confirm('Delete this photo?') && act(() => posts(`/${p.post_id}/delete`, { key: getKey() }))}>Delete</button>}
+            {(!!p.mine || getKey()) && <button onClick={async () => (await confirmBox({ title: 'Delete this photo?', text: 'The photo, its comments and reactions will be removed for everyone.', ok: 'Delete photo', danger: true })) && act(() => posts(`/${p.post_id}/delete`, { key: getKey() }), 'Photo deleted.')}>Delete</button>}
           </div>
           {p.comments.map((c) => <div key={c.comment_id}><Who x={c} /><p>{c.body}</p></div>)}
-          <form className="reply" onSubmit={(e) => submit(e, (f) => posts(`/${p.post_id}/comments`, { body: f.get('body') }))}>
+          <form className="reply" onSubmit={(e) => submit(e, (f) => posts(`/${p.post_id}/comments`, { body: f.get('body') }), 'Comment sent.')}>
             <input name="body" aria-label="Comment" placeholder="Write a comment" maxLength={300} required />
             <button type="submit">Send</button>
           </form>

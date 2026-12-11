@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useState } from 'react';
 import { aqiBand, fmtDate } from '../util.js';
 import { api } from '../api.js';
@@ -91,13 +92,14 @@ export default function Sites() {
     e.preventDefault(); setErr('');
     try {
       await (editId ? api.send('PUT', `/sites/${editId}`, form) : api.send('POST', '/sites', form));
+      notify('success', editId ? 'Site changes saved.' : `Site “${form.site_name}” added.`);
       setForm(blank); setEditId(null); load();
-    } catch (x) { setErr(x.message); }
+    } catch (x) { setErr(x.message); fail(x); }
   }
   const edit = (s) => { setEditId(s.site_id); setForm({ site_name: s.site_name, location: s.location || '', max_temperature: s.max_temperature, max_humidity: s.max_humidity, max_air_quality: s.max_air_quality }); };
   const remove = async (s) => {
-    if (!confirm(`Delete "${s.site_name}" and all of its readings?`)) return;
-    try { await api.del(`/sites/${s.site_id}`); load(); } catch (x) { setErr(x.message); }
+    if (!(await confirmBox({ title: `Delete “${s.site_name}”?`, text: 'All of its readings and alerts will be deleted too. This cannot be undone.', ok: 'Delete site', danger: true }))) return;
+    try { await api.del(`/sites/${s.site_id}`); load(); notify('success', `Site “${s.site_name}” deleted.`); } catch (x) { setErr(x.message); fail(x); }
   };
 
   return (

@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useTick } from '../live.js';
@@ -25,7 +26,7 @@ export default function Alerts() {
     catch (e) { setErr(e.message); }
     setLoadingMore(false);
   };
-  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(load).catch((e) => setErr(e.message));
+  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as resolved.'); }).catch((e) => { setErr(e.message); fail(e); });
 
   return (
     <section>

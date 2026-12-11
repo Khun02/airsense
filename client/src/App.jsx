@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { notify } from './notify.js';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api, getKey, setKey } from './api.js';
 import { TickProvider, useLiveStream } from './live.js';
 import { ROUTES, applySeo } from './seo.js';
@@ -75,10 +76,16 @@ export default function App() {
   async function unlock(e) {
     e.preventDefault(); setKeyErr('');
     setKey(keyText.trim());
-    try { await api.send('POST', '/auth/check'); setAdmin(true); setAsking(false); setKeyText(''); }
-    catch (x) { setKey(''); setKeyErr(x.message); }
+    try { await api.send('POST', '/auth/check'); setAdmin(true); setAsking(false); setKeyText(''); notify('success', 'Editing unlocked. Remember to lock it when you finish.'); }
+    catch (x) { setKey(''); setKeyErr(x.message); notify('error', 'That admin key was not accepted.'); }
   }
-  const lock = () => { setKey(''); setAdmin(false); };
+  const lock = () => { setKey(''); setAdmin(false); notify('info', 'Editing locked.'); };
+  const wasLive = useRef(null);
+  useEffect(() => {
+    if (wasLive.current === true && !live) notify('warn', 'Live updates paused. Reconnecting… readings refresh every 30 seconds meanwhile.');
+    if (wasLive.current === false && live) notify('success', 'Live updates are back.');
+    wasLive.current = live;
+  }, [live]);
 
   if (isLegal(path)) return <Legal path={path} />; // readable without signing in
   if (user === undefined) return <p className="auth" role="status">Connecting to AirSense… this can take a minute.</p>;

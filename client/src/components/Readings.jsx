@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useRef, useState } from 'react';
 import { api, assetUrl } from '../api.js';
 import { useTick } from '../live.js';
@@ -54,8 +55,10 @@ export default function Readings() {
     try {
       const out = await (editId ? api.form('PUT', `/readings/${editId}`, fd) : api.form('POST', '/readings', fd));
       setMsg(out.alerts.length ? `Saved. Over limit: ${out.alerts.map((a) => a.metric.replace('_', ' ')).join(', ')}.` : 'Saved.');
+      if (out.alerts.length) notify('warn', `Reading saved, but it passed the limit for ${out.alerts.map((a) => a.metric.replace('_', ' ')).join(', ')}. An alert was raised.`);
+      else notify('success', editId ? 'Reading updated.' : 'Reading saved.');
       reset(); load();
-    } catch (x) { setErr(x.message); }
+    } catch (x) { setErr(x.message); fail(x); }
   }
 
   const edit = (r) => {
@@ -64,8 +67,8 @@ export default function Readings() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = async (r) => {
-    if (!confirm('Delete this reading?')) return;
-    try { await api.del(`/readings/${r.reading_id}`); load(); } catch (x) { setErr(x.message); }
+    if (!(await confirmBox({ title: 'Delete this reading?', text: 'It will be removed from the history and charts. This cannot be undone.', ok: 'Delete reading', danger: true }))) return;
+    try { await api.del(`/readings/${r.reading_id}`); load(); notify('success', 'Reading deleted.'); } catch (x) { setErr(x.message); fail(x); }
   };
 
   return (

@@ -1,3 +1,4 @@
+import { notify } from '../notify.js';
 import { useEffect, useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend } from 'chart.js';
@@ -40,7 +41,7 @@ export default function Dashboard() {
     api.get(`/dashboard/compare?site_id=${siteId}`).then(setCmp).catch((e) => setErr(e.message));
   }, [siteId, tick]);
 
-  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(load).catch((e) => setErr(e.message));
+  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as resolved.'); }).catch((e) => setErr(e.message));
   const many = sites.length > 1;
   const hasData = sites.some((s) => s.readings_count > 0);
   const p = cmp?.periods;

@@ -387,3 +387,26 @@ p.auth { color: var(--ink); font-weight: 600; text-align: center; }
 .settings .account > .row, .settings .account > button { margin-top: auto; }
 .settings .account > button + button { margin-top: 0; }
 @media (max-width: 560px) { .profile-row { grid-template-columns: 1fr; justify-items: start; } .acct-facts { grid-template-columns: 1fr; } }
+
+/* ===== Pop-up toasts and confirm dialog ===== */
+.toasts { position: fixed; top: 1rem; right: 1rem; z-index: 100; display: grid; gap: .6rem; width: min(380px, calc(100vw - 2rem)); }
+.toast { --c: var(--pine); display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; align-items: start; padding: .85rem .9rem; border-radius: 14px;
+  background: #fff; border-left: 5px solid var(--c); box-shadow: 0 12px 32px rgba(8,40,40,.22); animation: pop .25s ease-out; }
+.toast.success { --c: #3FA34D; } .toast.info { --c: #2D8FD5; } .toast.warn { --c: #E0A21A; } .toast.error { --c: #D9452B; }
+.toast strong { display: block; color: var(--ink); font-size: .92rem; } .toast p { margin: .15rem 0 0; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.t-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 800; font-size: .9rem; }
+#root .t-x { background: none; border: 0; padding: 0 .2rem; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.modal-bg { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 1rem; background: rgba(8,30,30,.45);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .2s ease-out; }
+.modal { --c: #E0A21A; width: min(420px, 100%); padding: 1.6rem; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 24px 60px rgba(8,40,40,.35); animation: pop .25s ease-out; }
+.modal.danger { --c: #D9452B; }
+.modal .t-ico { width: 48px; height: 48px; margin: 0 auto .8rem; font-size: 1.4rem; }
+.modal h3 { margin: 0 0 .4rem; font-size: 1.2rem; color: var(--ink); } .modal p { margin: 0 0 1.3rem; color: var(--muted); line-height: 1.5; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+#root .modal-actions button { width: 100%; padding: .7rem; border-radius: 10px; font-weight: 700; }
+#root .modal-actions .secondary { background: #fff; color: var(--pine); border: 1.5px solid var(--line); }
+#root .modal-actions .danger-btn { background: #D9452B; color: #fff; border: 0; }
+@keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } }
+@media (max-width: 640px) { .toasts { top: auto; bottom: 1rem; right: 1rem; left: 1rem; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .toast, .modal, .modal-bg { animation: none; } }

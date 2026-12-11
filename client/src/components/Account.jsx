@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useRef, useState } from 'react';
 import { apiBase, assetUrl } from '../api.js';
 import { allowed, choose } from './Legal.jsx';
@@ -15,7 +16,7 @@ export async function call(path, body) {
 }
 function useTask() {
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const run = async (fn) => { setMsg(''); setBusy(true); try { await fn(); } catch (e) { setMsg(e.message); } finally { setBusy(false); } };
+  const run = async (fn) => { setMsg(''); setBusy(true); try { await fn(); } catch (e) { setMsg(e.message); fail(e); } finally { setBusy(false); } };
   return { msg, setMsg, busy, run };
 }
 const script = (src, ready) => {
@@ -63,10 +64,10 @@ function EmailForm({ mode, email = '', done }) {
   const { msg, setMsg, busy, run } = useTask();
   const field = (name) => ({ name, value: v[name], required: true, onChange: (e) => setV({ ...v, [name]: e.target.value }) });
   const creating = mode === 'register' || (mode === 'forgot' && sent);
-  const request = async () => { await call(`/${mode}`, v); setSent(true); setMsg(mode === 'forgot' ? 'If that email has an account, a code is on its way. Check spam too.' : 'We emailed you a 6-digit code. Check spam too.'); };
+  const request = async () => { await call(`/${mode}`, v); setSent(true); notify('info', 'Code sent. Check your inbox and spam folder.'); setMsg(mode === 'forgot' ? 'If that email has an account, a code is on its way. Check spam too.' : 'We emailed you a 6-digit code. Check spam too.'); };
   const submit = (e) => {
     e.preventDefault();
-    if (creating && v.password !== v.confirm) return setMsg('The passwords do not match.');
+    if (creating && v.password !== v.confirm) { notify('warn', 'The passwords do not match.'); return setMsg('The passwords do not match.'); }
     run(async () => {
       if (mode === 'login') return done(await call('/login', v));
       if (!sent) return request();
@@ -126,10 +127,14 @@ export function AuthScreen({ path, go, onSignIn }) {
 export default function Settings({ user, setUser }) {
   const [mode, setMode] = useState(null);
   const { msg, setMsg, busy, run } = useTask();
-  const done = (d) => { localStorage.setItem(KEY, d.token); setUser(d.user); setMode(null); setMsg('Saved.'); };
-  const save = (e) => { e.preventDefault(); const f = new FormData(e.target); run(async () => { setUser(await call('/profile', f)); setMsg('Profile saved.'); }); };
-  const logout = () => {
-    if (user.guest && !window.confirm('This guest account cannot be recovered after logging out. Continue?')) return;
+  const done = (d) => { localStorage.setItem(KEY, d.token); setUser(d.user); setMode(null); setMsg('Saved.'); notify('success', 'Your sign-in details were saved.'); };
+  const save = (e) => {
+    e.preventDefault(); const f = new FormData(e.target); const pic = f.get('avatar');
+    if (pic && pic.size > 5 * 1024 * 1024) return notify('warn', 'That picture is over 5 MB. Choose a smaller JPG, PNG or WebP.');
+    run(async () => { setUser(await call('/profile', f)); setMsg('Profile saved.'); notify('success', 'Profile saved.'); });
+  };
+  const logout = async () => {
+    if (user.guest && !(await confirmBox({ title: 'Log out of this guest account?', text: 'Guest accounts cannot be recovered. Your photos and comments stay, but you won’t be able to sign back in to this account.', ok: 'Log out', danger: true }))) return;
     run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); setUser(null); });
   };
   return (

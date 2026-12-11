@@ -1,3 +1,4 @@
+import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { fmtDate } from '../util.js';
@@ -38,10 +39,10 @@ export default function Insights() {
     try {
       const a = await api.send('POST', '/ai/insight', { site_id: siteId, question: withContext });
       setChat((c) => [...c, { role: 'ai', text: a.text, site: a.site, at: new Date().toISOString() }]);
-    } catch (x) { setErr(x.message); }
+    } catch (x) { setErr(x.message); fail(x); }
     setBusy(false);
   }
-  const clear = () => { if (window.confirm('Clear the whole chat history on this device?')) setChat([]); };
+  const clear = async () => { if (await confirmBox({ title: 'Clear chat history?', text: 'All questions and answers saved on this device will be removed.', ok: 'Clear history', danger: true })) { setChat([]); notify('info', 'Chat history cleared.'); } };
 
   return (
     <section>
