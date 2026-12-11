@@ -11,7 +11,7 @@ export const ROUTES = {
   '/readings': {
     label: 'Readings',
     title: 'Air Quality Readings History | AirSense CTU Danao',
-    description: 'Browse and filter the air quality, temperature and humidity readings recorded at CTU Danao Campus, from IoT sensors and manual entries.',
+    description: 'Browse and filter the air quality, temperature and humidity readings recorded at CTU Danao Campus, from Open-Meteo and manual entries.',
   },
   '/alerts': {
     label: 'Alerts',
@@ -38,7 +38,8 @@ function setMeta(selector, attr, value, create) {
 }
 
 export function applySeo(path) {
-  const known = ROUTES[path] || (['/sky-photos', '/account', '/login', '/register', '/forgot'].includes(path) && { title: 'Account | AirSense', description: 'Sign in and manage your AirSense account.' });
+  const legal = { '/privacy': ['Privacy policy', 'How AirSense collects, uses and protects your data.'], '/terms': ['Terms and conditions', 'The rules for using AirSense and posting sky photos.'], '/sky-photos': ['Sky photos', 'Sky photos shared by the CTU Danao Campus community.'] }[path];
+  const known = ROUTES[path] || (legal && { title: `${legal[0]} | AirSense`, description: legal[1] }) || (['/sky-photos', '/account', '/login', '/register', '/forgot'].includes(path) && { title: 'Account | AirSense', description: 'Sign in and manage your AirSense account.' });
   const m = known || NOT_FOUND;
   const url = SITE + (path === '/' || !known ? '/' : path);
   document.title = m.title;

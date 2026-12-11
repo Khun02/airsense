@@ -160,3 +160,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .reacts button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .reacts button.on { background: var(--mist); border-color: var(--pine); }
 .reply { display: flex; gap: .5rem; } .reply input { flex: 1; min-width: 0; }
+.cookies { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 50; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; box-shadow: 0 8px 30px rgba(20,48,46,.25); }
+.cookies p { margin: 0; flex: 1 1 16rem; }
+.legal { max-width: 42rem; margin: 2rem auto; }
+.legal h3 { margin-top: 1.2rem; }

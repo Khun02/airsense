@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, getKey, setKey } from './api.js';
 import { TickProvider, useLiveStream } from './live.js';
 import { ROUTES, applySeo } from './seo.js';
+import Legal, { isLegal } from './components/Legal.jsx';
 import Settings, { AuthScreen, call, token } from './components/Account.jsx';
 
 // Each page is its own small JavaScript file, loaded only when visited (faster first load).
@@ -64,6 +65,7 @@ export default function App() {
   }
   const lock = () => { setKey(''); setAdmin(false); };
 
+  if (isLegal(path)) return <Legal path={path} />; // readable without signing in
   if (user === undefined) return <p className="auth" role="status">Connecting to AirSense… this can take a minute.</p>;
   if (!user) return <AuthScreen path={path} go={go} onSignIn={(u) => { setUser(u); go('/'); }} />;
 
@@ -105,6 +107,7 @@ export default function App() {
             <nav aria-label="Footer">
               {Object.entries(ROUTES).map(([to, r]) => <Link key={to} to={to} go={go}>{r.label}</Link>)}
             </nav>
+            <p><a href="/privacy">Privacy policy</a> | <a href="/terms">Terms and conditions</a></p>
             <p>AirSense monitors air at Cebu Technological University – Danao Campus, Danao City, Cebu. Readings are for campus awareness and are not an official government advisory.</p>
           </footer>
         </div>

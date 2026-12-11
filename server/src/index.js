@@ -18,6 +18,7 @@ import { collectIfDue, startCollector, status as liveStatus } from './collector.
 const app = express();
 app.set('trust proxy', 1); // behind Render's proxy: real client IP + HTTPS
 app.disable('x-powered-by');
+app.use((req, res, next) => (req.get('x-forwarded-proto') === 'http' ? res.redirect(308, `https://${req.get('host')}${req.originalUrl}`) : next())); // force HTTPS
 
 // CORS_ORIGIN = your website address(es), comma separated. Empty = allow any (local development).
 const origins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);

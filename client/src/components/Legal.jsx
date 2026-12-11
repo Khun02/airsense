@@ -1,0 +1,52 @@
+import { useState } from 'react';
+
+const CONSENT = 'airsense_consent';
+export const allowed = () => localStorage.getItem(CONSENT) === 'all';
+export const choose = (v) => { localStorage.setItem(CONSENT, v); window.location.reload(); };
+
+export function CookieBanner() {
+  const [open, setOpen] = useState(!localStorage.getItem(CONSENT));
+  if (!open) return null;
+  return (
+    <div className="cookies" role="region" aria-label="Cookie choice">
+      <p>AirSense uses browser storage to keep you signed in. Google and Facebook sign-in also set their own cookies, only if you allow them. <a href="/privacy">Privacy policy</a></p>
+      <button onClick={() => choose('all')}>Allow all</button>
+      <button onClick={() => { localStorage.setItem(CONSENT, 'essential'); setOpen(false); }}>Essential only</button>
+    </div>
+  );
+}
+
+const PAGES = {
+  '/privacy': ['Privacy policy', [
+    ['Who we are', 'AirSense is a campus air quality project for Cebu Technological University, Danao Campus.'],
+    ['What we collect', 'Your username, email address, a scrambled (hashed) form of your password, your profile picture, and the sky photos, captions, comments and reactions you post. If you use Google or Facebook, we receive your account ID and name, and from Google your email. Your IP address is used to limit repeated requests.'],
+    ['Why', 'To run your account, send verification codes, show your posts and protect the service. We do not sell your data or show ads.'],
+    ['Who can see it', 'Other users can see your username, profile picture, posts, comments and reactions. Do not post faces or private information without permission.'],
+    ['Services we use', 'Vercel (website), Render (server), TiDB Cloud (database), Mailjet (email codes), Google Gemini (questions you ask on AI insights), Google Fonts and jsDelivr (fonts and code files), and Google or Facebook sign-in if you choose them. Some may process data outside the Philippines.'],
+    ['Cookies and storage', 'Your browser stores your sign-in session (up to 30 days), your cookie choice and, for staff, the editing key. Clear your browser data to remove them or change your choice.'],
+    ['Your rights and deleting data', 'Under the Data Privacy Act of 2012 you may ask to see, correct or delete your data. We keep it until you ask us to delete it. You can delete your own sky photos on the Sky photos page.'],
+  ]],
+  '/terms': ['Terms and conditions', [
+    ['Using AirSense', 'By using AirSense you agree to these terms. Keep your password and codes private.'],
+    ['Air quality information', 'Readings come from Open-Meteo and manual entries. AI answers and photo labels can be wrong. AirSense is for campus awareness and is not an official government or health advisory.'],
+    ['Your posts', 'Post only photos you took or have permission to share. No offensive, illegal or private content. You keep ownership and allow AirSense to display your posts in the app.'],
+    ['Moderation', 'Staff may remove posts or accounts that break these terms.'],
+    ['Availability', 'The service is provided as is and may change, stop or lose data.'],
+  ]],
+};
+export const isLegal = (path) => path in PAGES;
+
+export default function Legal({ path }) {
+  const [title, parts] = PAGES[path];
+  const email = import.meta.env.VITE_CONTACT_EMAIL;
+  return (
+    <main className="legal panel">
+      <a href="/">Back to AirSense</a>
+      <h2>{title}</h2>
+      <p className="muted">Last updated December 11, 2026</p>
+      {parts.map(([h, text]) => <section key={h}><h3>{h}</h3><p>{text}</p></section>)}
+      <h3>Contact</h3>
+      <p>{email ? <>To ask a question or request deletion, email <a href={`mailto:${email}`}>{email}</a>.</> : 'To ask a question or request deletion, contact the AirSense team at CTU Danao Campus.'}</p>
+    </main>
+  );
+}

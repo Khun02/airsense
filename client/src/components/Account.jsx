@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiBase, assetUrl } from '../api.js';
+import { allowed, choose } from './Legal.jsx';
 
 const KEY = 'airsense_session', G = import.meta.env.VITE_GOOGLE_CLIENT_ID, F = import.meta.env.VITE_FACEBOOK_APP_ID;
 export const token = () => localStorage.getItem(KEY);
@@ -28,12 +29,14 @@ function Social({ user, done, run }) {
   const box = useRef(null);
   const send = (provider, t) => run(async () => done(await call('/social', { provider, token: t })));
   useEffect(() => {
+    if (!allowed()) return;
     if (G && !user?.google) script('https://accounts.google.com/gsi/client', () => {
       window.google.accounts.id.initialize({ client_id: G, callback: (x) => send('google', x.credential) });
       if (box.current) window.google.accounts.id.renderButton(box.current, { text: 'continue_with' });
     });
     if (F) script('https://connect.facebook.net/en_US/sdk.js', () => window.FB.init({ appId: F, version: 'v21.0' }));
   }, []);
+  if ((G || F) && !allowed()) return <button type="button" className="secondary" onClick={() => choose('all')}>Allow cookies for Google or Facebook sign-in</button>;
   return (<>
     {G && !user?.google && <div ref={box} />}
     {F && !user?.facebook && <button type="button" className="secondary" onClick={() => window.FB?.login((x) => x.authResponse && send('facebook', x.authResponse.accessToken))}>Continue with Facebook</button>}
@@ -92,6 +95,7 @@ export function AuthScreen({ path, go, onSignIn }) {
             <button className="secondary" disabled={busy} onClick={() => run(async () => done(await call('/guest', {})))}>Sign in as guest</button>
           </>)}
           <p className="switch">{mode === 'login' ? 'New to AirSense?' : 'Have an account?'} <button className="link" onClick={() => go(mode === 'login' ? '/register' : '/login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
+          <p className="switch small">By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
         </div>
       </div>
     </main>
