@@ -18,6 +18,12 @@ const change = (now, before, digits) => {
   const d = Math.round((now - before) * 10 ** digits) / 10 ** digits;
   return d === 0 ? 'No change' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(digits)}`;
 };
+// Colour class for a change cell: up = red, down = green.
+const changeClass = (now, before) => {
+  if (now == null || before == null) return '';
+  const d = now - before;
+  return d > 0 ? 'change-up' : d < 0 ? 'change-down' : '';
+};
 const show = (v, unit = '') => (v == null ? '–' : `${v}${unit}`);
 
 export default function Dashboard() {
@@ -163,10 +169,10 @@ export default function Dashboard() {
                       <td><strong>{label}</strong></td>
                       <td>{show(p.today[key], unit)}</td>
                       <td>{show(p.yesterday[key], unit)}</td>
-                      <td>{change(p.today[key], p.yesterday[key], digits)}</td>
+                      <td className={changeClass(p.today[key], p.yesterday[key])}>{change(p.today[key], p.yesterday[key], digits)}</td>
                       <td>{show(p.this_week[key], unit)}</td>
                       <td>{show(p.last_week[key], unit)}</td>
-                      <td>{change(p.this_week[key], p.last_week[key], digits)}</td>
+                      <td className={changeClass(p.this_week[key], p.last_week[key])}>{change(p.this_week[key], p.last_week[key], digits)}</td>
                     </tr>
                   ))}
                   <tr className="muted small">
