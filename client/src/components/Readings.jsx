@@ -3,6 +3,7 @@ import { api, assetUrl } from '../api.js';
 import { useTick } from '../live.js';
 import { aqiBand, fmtDate } from '../util.js';
 import SkyCheck from './SkyCheck.jsx';
+import { posts } from './SkyPhotos.jsx';
 
 const PAGE = 100;
 const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', notes: '' };
@@ -10,6 +11,8 @@ const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', not
 export default function Readings() {
   const [sites, setSites] = useState([]);
   const [rows, setRows] = useState([]);
+  const [sky_ids, setSkyIds] = useState(new Set());
+  useEffect(() => { posts().then((l) => setSkyIds(new Set(l.map((x) => x.reading_id)))).catch(() => {}); }, []);
   const [filter, setFilter] = useState({ site_id: '', from: '', to: '', source: '' });
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
@@ -105,7 +108,7 @@ export default function Readings() {
           <label>Source
             <select value={filter.source} onChange={(e) => setFilter({ ...filter, source: e.target.value })}>
               <option value="">All sources</option>
-              <option value="device">Device (sensor)</option>
+              <option value="device">Open-Meteo</option>
               <option value="manual">Manual</option>
             </select>
           </label>
@@ -123,7 +126,7 @@ export default function Readings() {
                   <td>{Number(r.temperature)} °C</td>
                   <td>{Number(r.humidity)}%</td>
                   <td><span className="dot" style={{ background: aqiBand(r.air_quality).color }} />{r.air_quality}</td>
-                  <td>{r.source}</td>
+                  <td>{r.source === 'device' ? 'Open-Meteo' : 'Manual'}{r.photo_path || sky_ids.has(r.reading_id) ? ' + sky photo' : ''}</td>
                   <td>
                     {r.photo_path && <a href={assetUrl(r.photo_path)} target="_blank" rel="noreferrer"><img className="thumb" width="44" height="44" loading="lazy" decoding="async" src={assetUrl(r.photo_path)} alt={`Sky photo taken at ${r.site_name} on ${fmtDate(r.recorded_at)}`} /></a>}
                     {r.sky_label && <span className="tag">{r.sky_label} {Math.round(r.sky_confidence * 100)}%</span>}
@@ -131,7 +134,7 @@ export default function Readings() {
                   <td className="actions admin-only"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan="8" className="empty">No readings match. Record one above or run the simulator.</td></tr>}
+              {!rows.length && <tr><td colSpan="8" className="empty">No readings match. Change the filters or check back later.</td></tr>}
             </tbody>
           </table>
         </div>

@@ -147,3 +147,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .auth .secondary, .account .secondary { background: transparent; color: var(--pine); border: 1px solid var(--pine); }
 .notice { background: var(--mist); border-radius: 8px; padding: .6rem .8rem; }
 .or, .switch { text-align: center; color: var(--muted); }
+.aqi-now { border-left: 6px solid; padding-left: .7rem; margin: 0 0 .8rem; }
+.aqi-key { list-style: none; padding: 0; margin: 0 0 .8rem; font-size: .85rem; }
+.aqi-key li { display: flex; align-items: center; gap: .5rem; padding: .15rem .4rem; border-radius: 6px; }
+.aqi-key li.on { background: var(--mist); font-weight: 700; }
+.aqi-key i { width: .8rem; height: .8rem; border-radius: 50%; } .aqi-key span { margin-left: auto; }
+.feed-item { max-width: 36rem; display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1rem; }
+.feed-item p { margin: 0; } .feed-item .sky { width: 100%; border-radius: 10px; }
+.who { display: flex; gap: .6rem; align-items: center; } .who div { display: grid; }
+.who img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.reacts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.reacts button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.reacts button.on { background: var(--mist); border-color: var(--pine); }
+.reply { display: flex; gap: .5rem; } .reply input { flex: 1; min-width: 0; }

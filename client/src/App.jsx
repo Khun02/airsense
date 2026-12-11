@@ -10,7 +10,8 @@ const Readings = lazy(() => import('./components/Readings.jsx'));
 const Alerts = lazy(() => import('./components/Alerts.jsx'));
 const Sites = lazy(() => import('./components/Sites.jsx'));
 const Insights = lazy(() => import('./components/Insights.jsx'));
-const PAGES = {  '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
+const SkyPhotos = lazy(() => import('./components/SkyPhotos.jsx'));
+const PAGES = { '/sky-photos': SkyPhotos,  '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
 
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {
@@ -78,6 +79,7 @@ export default function App() {
             {Object.entries(ROUTES).map(([to, r]) => (
               <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}>{r.label}</Link>
             ))}
+            <Link to="/sky-photos" go={go} className={path === '/sky-photos' ? 'on' : ''}>Sky photos</Link>
             <Link to="/account" go={go} className={path === '/account' ? 'on' : ''}>Settings</Link>
           </nav>
           <p className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live: updates appear instantly' : 'Reconnecting…'}</p>

@@ -14,7 +14,7 @@ const loadScript = (src) => new Promise((ok, fail) => {
 let libs = null;
 const loadLibs = () => (libs ??= loadScript(TF).then(() => loadScript(TM)).catch((e) => { libs = null; throw e; }));
 let modelPromise = null;
-const loadModel = () => (modelPromise ??= loadLibs().then(() => window.tmImage.load('/model/model.json', '/model/metadata.json')));
+export const loadModel = () => (modelPromise ??= loadLibs().then(() => window.tmImage.load('/model/model.json', '/model/metadata.json')).catch((e) => { modelPromise = null; throw e; }));
 
 export default function SkyCheck({ file, onResult }) {
   const img = useRef(null);

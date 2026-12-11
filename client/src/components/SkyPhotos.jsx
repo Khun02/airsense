@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react';
+import { apiBase, assetUrl, getKey } from '../api.js';
+import { fmtDate } from '../util.js';
+import { token } from './Account.jsx';
+import { loadModel } from './SkyCheck.jsx';
+
+export async function posts(path = '', body) {
+  const res = await fetch(`${apiBase}/api/posts${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${token()}`, ...(body && { 'Content-Type': 'application/json' }) },
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+// Shrinks the photo before upload, then labels it if a trained model is installed.
+async function prepare(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const c = Object.assign(document.createElement('canvas'), { width: bmp.width * k, height: bmp.height * k });
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const out = { photo: c.toDataURL('image/jpeg', 0.8) };
+  try {
+    const top = (await (await loadModel()).predict(c)).sort((a, b) => b.probability - a.probability)[0];
+    Object.assign(out, { sky_label: top.className, sky_confidence: top.probability.toFixed(3) });
+  } catch { /* no model yet: post without a label */ }
+  return out;
+}
+const Who = ({ x }) => (
+  <div className="who"><img src={assetUrl(x.avatar_path) || '/avatar.svg'} alt="" /><div><strong>{x.username}</strong><span className="muted small">{fmtDate(x.created_at)}</span></div></div>
+);
+
+export default function SkyPhotos() {
+  const [list, setList] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const load = () => posts().then(setList).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const act = async (fn) => { setErr(''); setBusy(true); try { await fn(); await load(); } catch (e) { setErr(e.message); } setBusy(false); };
+  const submit = (e, fn) => { e.preventDefault(); const form = e.target; act(async () => { await fn(new FormData(form)); form.reset(); }); };
+
+  return (
+    <section>
+      <header className="page-head"><h2>Sky photos</h2></header>
+      <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }))}>
+        <label>Your sky photo<input name="file" type="file" accept="image/*" required /></label>
+        <label>Caption<input name="caption" maxLength={300} placeholder="How does the sky look?" /></label>
+        <button type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Post photo'}</button>
+      </form>
+      {err && <p className="error" role="alert">{err}</p>}
+      {list && !list.length && <p className="empty">No sky photos yet. Post the first one.</p>}
+      {list?.map((p) => (
+        <article className="panel feed-item" key={p.post_id}>
+          <Who x={p} />
+          {p.caption && <p>{p.caption}</p>}
+          <img className="sky" src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} />
+          {p.sky_label && <span className="tag">AI: {p.sky_label} {Math.round(p.sky_confidence * 100)}%</span>}
+          <div className="reacts">
+            {p.reacts.map((x) => <button key={x.emoji} className={x.on ? 'on' : ''} aria-pressed={x.on} onClick={() => act(() => posts(`/${p.post_id}/react`, { emoji: x.emoji }))}>{x.emoji} {x.count}</button>)}
+            {(!!p.mine || getKey()) && <button onClick={() => window.confirm('Delete this photo?') && act(() => posts(`/${p.post_id}/delete`, { key: getKey() }))}>Delete</button>}
+          </div>
+          {p.comments.map((c) => <div key={c.comment_id}><Who x={c} /><p>{c.body}</p></div>)}
+          <form className="reply" onSubmit={(e) => submit(e, (f) => posts(`/${p.post_id}/comments`, { body: f.get('body') }))}>
+            <input name="body" aria-label="Comment" placeholder="Write a comment" maxLength={300} required />
+            <button type="submit">Send</button>
+          </form>
+        </article>
+      ))}
+    </section>
+  );
+}
