@@ -30,5 +30,19 @@ function seo(env) {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), seo(loadEnv(mode, process.cwd(), 'VITE_'))],
   server: { proxy: { '/api': 'http://localhost:4000', '/uploads': 'http://localhost:4000' } },
-  build: { target: 'es2020', chunkSizeWarningLimit: 600 },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        // Libraries rarely change, so keep them in their own files: returning visitors reuse them from cache after each deploy.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('chart.js') || id.includes('react-chartjs-2')) return 'charts';
+          if (id.includes('react')) return 'react';
+          return undefined;
+        },
+      },
+    },
+  },
 }));
