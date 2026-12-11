@@ -319,3 +319,22 @@ main { max-width: 1680px; }
 .auth a, .auth a:visited { color: var(--pine); font-weight: 600; }
 p.auth { color: var(--ink); font-weight: 600; text-align: center; }
 @media (max-width: 760px) { .auth-card { grid-template-columns: 1fr; width: min(100%, 26rem); } .auth-brand { padding: 1.5rem 1.6rem; gap: .8rem; } .auth-points { display: none; } .auth-body { padding: 1.6rem; } }
+
+/* ===== Privacy and terms pages ===== */
+#root .legal { max-width: 46rem; margin: 2.5rem auto; padding: 2rem 2.4rem 2.4rem; border-radius: 20px; background: rgba(255,255,255,.94);
+  box-shadow: 0 24px 60px rgba(8,40,40,.25); line-height: 1.65; }
+.legal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1.2rem; margin-bottom: 1.4rem; border-bottom: 1px solid var(--line); }
+.legal-brand { display: flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 1.2rem; }
+.legal-brand img { border-radius: 9px; background: var(--teal); padding: 3px; }
+.legal-brand small { display: block; font-size: .75rem; font-weight: 500; color: var(--muted); line-height: 1; }
+.legal-back { background: var(--pine); color: #fff !important; text-decoration: none; font-weight: 700; font-size: .9rem; padding: .5rem 1rem; border-radius: 10px; }
+.legal h2 { font-size: 2rem; }
+.legal-tabs { display: flex; gap: .4rem; margin: 1.2rem 0 .6rem; padding: .3rem; background: #EEF4F3; border-radius: 12px; width: fit-content; }
+.legal-tabs a { padding: .4rem .9rem; border-radius: 9px; color: var(--pine); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.legal-tabs a[aria-current='page'] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(15,59,58,.12); }
+.legal section { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.legal h3 { margin: 0 0 .35rem; font-size: 1.05rem; color: var(--ink); }
+.legal section + h3 { margin-top: 1.2rem; }
+.legal p { margin: 0; max-width: 68ch; }
+.legal a:not(.legal-back):not(.legal-brand), .legal a:visited:not(.legal-back):not(.legal-brand) { color: var(--pine); }
+@media (max-width: 640px) { #root .legal { margin: 1rem; padding: 1.4rem; } .legal h2 { font-size: 1.6rem; } }

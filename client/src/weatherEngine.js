@@ -173,13 +173,22 @@ export function createWeatherEngine(root) {
     fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Where does the page content end? The sky behind it gets a soft light veil for readable text.
-    const main = document.querySelector('main');
-    const right = main ? main.getBoundingClientRect().right : W * 0.74;
-    edge = W < 900 ? 1 : clamp((right + 24) / W, 0.3, 1);
-    want = targets(params, edge);
-    if (cur) { cur.uVeilEdge = want.uVeilEdge; cur.uSun = want.uSun; cur.uMoon = want.uMoon; }
+    measure(true);
     makeDrops();
   }
+  // Veil follows the page layout: content beside the sidebar gets a veil up to its right edge;
+  // centred pages (login, terms, privacy) and phones get an even veil over the whole sky, so there is no hard split.
+  function measure(force) {
+    const main = document.querySelector('main');
+    const box = main ? main.getBoundingClientRect() : null;
+    const centred = box && box.left > W * 0.18 && Math.abs(box.left - (W - box.right)) < W * 0.08;
+    const next = !box || W < 900 || centred ? 1 : clamp((box.right + 24) / W, 0.3, 1);
+    if (!force && Math.abs(next - edge) < 0.01) return;
+    edge = next;
+    want = targets(params, edge);
+    if (cur) { cur.uVeilEdge = want.uVeilEdge; cur.uSun = want.uSun; cur.uMoon = want.uMoon; }
+  }
+  const watch = setInterval(() => measure(false), 1000); // pages change without a resize
 
   function makeDrops() {
     const n = Math.round((params.rain || 0) * (W * H) / (1920 * 1080) * 900);
@@ -310,6 +319,7 @@ export function createWeatherEngine(root) {
     destroy() {
       cancelAnimationFrame(raf); clearTimeout(later);
       window.removeEventListener('resize', resize);
+      clearInterval(watch);
       document.removeEventListener('visibilitychange', onVis);
       sky.remove(); fx.remove();
     },

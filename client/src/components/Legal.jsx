@@ -41,9 +41,16 @@ export default function Legal({ path }) {
   const email = import.meta.env.VITE_CONTACT_EMAIL;
   return (
     <main className="legal panel">
-      <a href="/">Back to AirSense</a>
+      <div className="legal-head">
+        <a className="legal-brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" /><span>AirSense <small>CTU Danao</small></span></a>
+        <a className="legal-back" href="/">Back to AirSense</a>
+      </div>
       <h2>{title}</h2>
       <p className="muted">Last updated December 11, 2026</p>
+      <nav className="legal-tabs" aria-label="Legal pages">
+        <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>Privacy policy</a>
+        <a href="/terms" aria-current={path === '/terms' ? 'page' : undefined}>Terms and conditions</a>
+      </nav>
       {parts.map(([h, text]) => <section key={h}><h3>{h}</h3><p>{text}</p></section>)}
       <h3>Contact</h3>
       <p>{email ? <>To ask a question or request deletion, email <a href={`mailto:${email}`}>{email}</a>.</> : 'To ask a question or request deletion, contact the AirSense team at CTU Danao Campus.'}</p>
