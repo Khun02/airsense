@@ -139,16 +139,23 @@ export default function Settings({ user, setUser }) {
       <div className="settings">
         <div className="panel account">
           <h3 className="h-ico">Profile and account</h3>
+          <div className="profile-row">
           <img className="avatar" src={assetUrl(user.avatar) || '/avatar.svg'} alt="Your profile picture" />
           <form onSubmit={save}>
             <label>Username<input name="username" defaultValue={user.username} maxLength={60} /></label>
             <label>Profile picture (JPG, PNG or WebP, up to 5 MB)<input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" /></label>
             <button type="submit" disabled={busy}>Save profile</button>
           </form>
+          </div>
         </div>
         <div className="panel account">
           <h3>{user.guest ? 'Keep this guest account' : 'Sign-in and security'}</h3>
-          {user.email && <p className="muted">{user.email}</p>}
+          <dl className="acct-facts">
+            <div><dt>Username</dt><dd>{user.username}</dd></div>
+            <div><dt>Email</dt><dd>{user.email || 'Not connected'}</dd></div>
+            <div><dt>Account type</dt><dd><span className={`tag ${user.guest ? 'open' : ''}`}>{user.guest ? 'Guest' : 'Campus user'}</span></dd></div>
+            <div><dt>Campus</dt><dd>CTU Danao Campus</dd></div>
+          </dl>
           <Social user={user} done={done} run={run} />
           {mode ? <EmailForm key={mode} mode={mode} email={user.email || ''} done={done} />
             : <button onClick={() => setMode(user.email ? 'forgot' : 'register')}>{user.email ? 'Change password' : 'Connect an email'}</button>}

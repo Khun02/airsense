@@ -376,3 +376,14 @@ p.auth { color: var(--ink); font-weight: 600; text-align: center; }
 .settings .account form { display: grid; gap: .8rem; }
 .settings .avatar { width: 110px; height: 110px; border: 4px solid #fff; box-shadow: 0 4px 14px rgba(15,59,58,.15); }
 .settings .account > button, .settings .account form > button { width: 100%; }
+
+/* ===== Settings: full-width cards, no gaps ===== */
+#root .settings .account { max-width: none; width: 100%; }
+.settings { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.profile-row { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start; }
+.profile-row .avatar { width: 120px; height: 120px; }
+.acct-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.2rem; margin: 0 0 .4rem; padding: 1rem; border-radius: 12px; background: #F3F8F7; }
+.acct-facts dt { color: var(--muted); font-size: .8rem; } .acct-facts dd { margin: .1rem 0 0; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.settings .account > .row, .settings .account > button { margin-top: auto; }
+.settings .account > button + button { margin-top: 0; }
+@media (max-width: 560px) { .profile-row { grid-template-columns: 1fr; justify-items: start; } .acct-facts { grid-template-columns: 1fr; } }
