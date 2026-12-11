@@ -9,7 +9,8 @@ const Readings = lazy(() => import('./components/Readings.jsx'));
 const Alerts = lazy(() => import('./components/Alerts.jsx'));
 const Sites = lazy(() => import('./components/Sites.jsx'));
 const Insights = lazy(() => import('./components/Insights.jsx'));
-const PAGES = { '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
+const Account = lazy(() => import('./components/Account.jsx'));
+const PAGES = { '/account': Account, '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
 
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {
@@ -71,6 +72,7 @@ export default function App() {
             {Object.entries(ROUTES).map(([to, r]) => (
               <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}>{r.label}</Link>
             ))}
+            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''}>Account</Link>
           </nav>
           <p className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live: updates appear instantly' : 'Reconnecting…'}</p>
           <div className="unlock">

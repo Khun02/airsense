@@ -127,3 +127,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .fc-aqi { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-top: .3rem; }
 .fc-tip { margin: 0; }
 @media (max-width: 800px) { .site-grid .span2 { grid-column: auto; } }
+
+/* Account and settings */
+.account { max-width: 26rem; display: grid; gap: .75rem; margin-bottom: 1rem; }
+.account form { display: grid; gap: .75rem; }
+.account .ghost-dark { background: none; border: 0; color: var(--pine); text-decoration: underline; justify-self: start; padding: 0; }
+.avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }

@@ -9,6 +9,7 @@ import sites from './routes/sites.js';
 import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
 import dashboard from './routes/dashboard.js';
+import auth from './routes/auth.js';
 import ai from './routes/ai.js';
 import forecast from './routes/forecast.js';
 import { collectIfDue, startCollector, status as liveStatus } from './collector.js';
@@ -19,7 +20,7 @@ app.disable('x-powered-by');
 
 // CORS_ORIGIN = your website address(es), comma separated. Empty = allow any (local development).
 const origins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
-app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key'] }));
+app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key', 'Authorization'] }));
 app.use(express.json());
 
 // The API is data, not pages: keep it out of Google, and add basic security headers.
@@ -59,6 +60,7 @@ app.get('/api/collect', async (_req, res) => {
 
 app.get('/api/stream', stream); // real-time channel (Server-Sent Events)
 
+app.use('/api/auth', auth); // user accounts: no admin key needed
 app.use('/api', requireKey);
 app.post('/api/auth/check', (_req, res) => res.json({ ok: true })); // only reachable with a valid key
 app.use('/api/sites', sites);

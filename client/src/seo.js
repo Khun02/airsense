@@ -38,7 +38,7 @@ function setMeta(selector, attr, value, create) {
 }
 
 export function applySeo(path) {
-  const known = ROUTES[path];
+  const known = ROUTES[path] || (path === '/account' && { title: 'Account | AirSense', description: 'Sign in and manage your AirSense account.' });
   const m = known || NOT_FOUND;
   const url = SITE + (path === '/' || !known ? '/' : path);
   document.title = m.title;
