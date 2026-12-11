@@ -514,3 +514,18 @@ img, svg, canvas, video { max-width: 100%; }
   .conditions .aqi-now { flex-wrap: wrap; gap: .7rem; padding: .8rem 1rem; }
   .meter .row { flex-wrap: wrap; gap: .2rem .6rem; }
 }
+
+/* ===== More see-through cards so the live sky shows on every page ===== */
+:root { --glass: rgba(255, 255, 255, .58); --glass-soft: rgba(243, 248, 247, .45); }
+#root .shell .panel, #root .shell .site, #root .shell .banner, #root .shell .sky-card, #root .shell .pager {
+  background: var(--glass); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border-color: rgba(255, 255, 255, .55); }
+#root .shell .banner { background: linear-gradient(90deg, rgba(227,245,230,.7), rgba(255,255,255,.5)); }
+#root .shell .banner.warn { background: linear-gradient(90deg, rgba(255,243,214,.75), rgba(255,255,255,.5)); }
+#root .shell .foot { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#root .shell .chat-log, #root .shell .acct-facts, #root .shell .day, #root .shell .conditions .aqi-now { background: var(--glass-soft); }
+#root .shell .fc-days li { background: rgba(255, 255, 255, .4); }
+#root .shell .pill { background: rgba(255, 255, 255, .8); }
+.rail { background: linear-gradient(180deg, rgba(20, 95, 92, .88), rgba(14, 74, 74, .9)); }
+.chat-site { align-self: end; padding: .55rem 0; }
+.chat-site strong { color: var(--ink); }
+@media (max-width: 820px) { .rail { background: linear-gradient(180deg, rgba(20, 95, 92, .92), rgba(14, 74, 74, .94)); } }

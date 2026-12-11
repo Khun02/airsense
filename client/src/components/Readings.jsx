@@ -102,12 +102,14 @@ export default function Readings() {
 
       <div className="panel">
         <div className="filters">
-          <label>Site
-            <select value={filter.site_id} onChange={(e) => setFilter({ ...filter, site_id: e.target.value })}>
-              <option value="">All sites</option>
-              {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
-            </select>
-          </label>
+          {sites.length > 1 && (
+            <label>Site
+              <select value={filter.site_id} onChange={(e) => setFilter({ ...filter, site_id: e.target.value })}>
+                <option value="">All sites</option>
+                {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
+              </select>
+            </label>
+          )}
           <label>Source
             <select value={filter.source} onChange={(e) => setFilter({ ...filter, source: e.target.value })}>
               <option value="">All sources</option>

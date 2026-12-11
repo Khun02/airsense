@@ -49,11 +49,15 @@ export default function Insights() {
       <header className="page-head ph-ai"><h2>AI insights</h2><p className="muted">Ask Gemini about the last 7 days of air quality</p></header>
       <div className="panel chat">
         <div className="chat-top">
-          <label>Site
-            <select value={siteId} onChange={(e) => setSiteId(e.target.value)}>
-              {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
-            </select>
-          </label>
+          {sites.length > 1 ? (
+            <label>Site
+              <select value={siteId} onChange={(e) => setSiteId(e.target.value)}>
+                {sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.site_name}</option>)}
+              </select>
+            </label>
+          ) : (
+            <p className="muted chat-site">Site: <strong>{sites[0]?.site_name || 'Loading…'}</strong></p>
+          )}
           {chat.length > 0 && <button type="button" className="ghost" onClick={clear}>Clear history</button>}
         </div>
         <div className="chat-log" aria-live="polite">
