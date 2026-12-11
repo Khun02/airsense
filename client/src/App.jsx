@@ -14,6 +14,19 @@ const Insights = lazy(() => import('./components/Insights.jsx'));
 const SkyPhotos = lazy(() => import('./components/SkyPhotos.jsx'));
 const PAGES = { '/sky-photos': SkyPhotos,  '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
 
+// Simple line icons for the side menu (stroke follows text color)
+const P = {
+  '/': 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  '/readings': 'M4 19V5M4 19h16M8 15l3-4 3 2 5-6',
+  '/alerts': 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+  '/sites': 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  '/ai-insights': 'M12 3v3M12 18v3M3 12h3M18 12h3M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  '/sky-photos': 'M4 7h3l2-2h6l2 2h3v12H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  '/account': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.4-1.4L17 5l-3-1-1 2h-2L10 4 7 5l.4 1.9L6 8.3 4 8 3 11l2 1v0l-2 1 1 3 2-.3 1.4 1.4L7 19l3 1 1-2h2l1 2 3-1-.4-1.9 1.4-1.4 2 .3 1-3z',
+};
+const Icon = ({ to }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[to]} /></svg>;
+const stamp = () => new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' });
+
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {
   const [path, setPath] = useState(clean(window.location.pathname));
@@ -46,6 +59,8 @@ export default function App() {
   const [path, go] = usePath();
   const { tick, live } = useLiveStream();
   const [admin, setAdmin] = useState(false);
+  const [updated, setUpdated] = useState(stamp());
+  useEffect(() => setUpdated(stamp()), [tick]);
   const [asking, setAsking] = useState(false);
   const [keyText, setKeyText] = useState('');
   const [keyErr, setKeyErr] = useState('');
@@ -75,16 +90,18 @@ export default function App() {
       <div className={`shell${admin ? '' : ' locked'}`}>
         <a className="skip" href="#main">Skip to content</a>
         <aside className="rail">
-          <h1 className="mark">AirSense <span className="campus">CTU Danao</span></h1>
-          <p className="tagline">Live air quality across the CTU Danao Campus.</p>
+          <h1 className="mark"><img src="/favicon.svg" alt="" width="34" height="34" /><span>AirSense <span className="campus">CTU Danao</span></span></h1>
           <nav aria-label="Main">
             {Object.entries(ROUTES).map(([to, r]) => (
-              <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}>{r.label}</Link>
+              <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}><Icon to={to} />{r.label}</Link>
             ))}
-            <Link to="/sky-photos" go={go} className={path === '/sky-photos' ? 'on' : ''}>Sky photos</Link>
-            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''}>Settings</Link>
+            <Link to="/sky-photos" go={go} className={path === '/sky-photos' ? 'on' : ''} aria-current={path === '/sky-photos' ? 'page' : undefined}><Icon to="/sky-photos" />Sky photos</Link>
+            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''} aria-current={path === '/account' ? 'page' : undefined}><Icon to="/account" />Settings</Link>
           </nav>
-          <p className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live: updates appear instantly' : 'Reconnecting…'}</p>
+          <div className={`live ${live ? 'on' : ''}`} role="status">
+            <strong>{live ? 'Live monitoring' : 'Reconnecting…'}</strong>
+            <span>Last updated:<br />{updated}</span>
+          </div>
           <div className="unlock">
             {admin && getKey() && <button className="ghost" onClick={lock}>Lock editing</button>}
             {!admin && !asking && <button className="ghost" onClick={() => setAsking(true)}>Staff: unlock editing</button>}
@@ -98,6 +115,7 @@ export default function App() {
           </div>
         </aside>
         <div className="content">
+          <span className={`pill ${live ? 'on' : ''}`}>{live ? 'Live monitoring' : 'Reconnecting…'}</span>
           <main id="main" tabIndex={-1}>
             <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
               {path === '/account' ? <Settings user={user} setUser={(u) => { setUser(u); if (!u) go('/login'); }} /> : Page ? <Page /> : <NotFound go={go} />}
