@@ -1,0 +1,1 @@
+{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-12-11T08:39:34.547Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["Clear","Cloudy","Hazy","Not sky"],"imageSize":224}
