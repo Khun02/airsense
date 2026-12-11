@@ -4,6 +4,7 @@ import { apiBase, assetUrl, getKey } from '../api.js';
 import { fmtDate } from '../util.js';
 import { token } from './Account.jsx';
 import { loadModel } from './SkyCheck.jsx';
+import { getPosition, locationOn, supported } from '../location.js';
 
 export async function posts(path = '', body) {
   const res = await fetch(`${apiBase}/api/posts${path}`, {
@@ -61,9 +62,19 @@ export default function SkyPhotos() {
         <div><span>Last 7 days</span><strong>{list ? week : '–'}</strong></div>
         <button type="button" onClick={() => setShow((v) => !v)} aria-expanded={show}>{show ? 'Close' : 'Capture now'}</button>
       </div>
-      {show && <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }), 'Photo posted.')}>
+      {show && <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => {
+        const body = { ...(await prepare(f.get('file'))), caption: f.get('caption') };
+        const wantLoc = f.get('loc') === 'on';
+        if (wantLoc) {
+          try { const g = await getPosition(); body.lat = +g.lat.toFixed(3); body.lon = +g.lon.toFixed(3); } catch (x) { notify('info', `Posting without a location. ${x.message}`); }
+        }
+        const out = await posts('', body);
+        if (wantLoc && body.lat != null && !out.place) notify('info', 'Your location is outside Cebu, so it was not added. AirSense covers Cebu only.');
+      }, 'Photo posted.')}>
         <label>Your sky photo<input name="file" type="file" accept="image/*" required /></label>
         <label>Caption<input name="caption" maxLength={300} placeholder="How does the sky look?" /></label>
+        {supported() && <label className="check"><input type="checkbox" name="loc" defaultChecked={locationOn()} /> Show the town where I took this photo (Cebu only)</label>}
+        {supported() && <p className="muted small">Only the town name, such as "Danao City, Cebu", is saved. Your exact location is not stored.</p>}
         <button type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Post photo'}</button>
       </form>}
       <div className="panel sky-tools">
@@ -86,7 +97,7 @@ export default function SkyPhotos() {
               <button type="button" className="sky-card" onClick={() => { setView('list'); setQ(p.caption || p.username); }}>
                 <img src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} loading="lazy" />
                 <span>{fmtDate(p.created_at)}</span>
-                <span className="muted small">{p.sky_label ? `${p.sky_label}, ` : ''}CTU Danao Campus</span>
+                <span className="muted small">{p.sky_label ? `${p.sky_label}, ` : ''}{p.place_name || 'CTU Danao Campus'}</span>
               </button>
               {canDelete(p) && (
                 <button type="button" className="sky-del" disabled={busy} aria-label="Delete this photo" title="Delete photo" onClick={() => del(p)}>
@@ -100,6 +111,7 @@ export default function SkyPhotos() {
       {view === 'list' && slice.map((p) => (
         <article className="panel feed-item" key={p.post_id}>
           <Who x={p} />
+          {p.place_name && <p className="muted small place">Taken near {p.place_name}</p>}
           {p.caption && <p>{p.caption}</p>}
           <img className="sky" src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} />
           {p.sky_label && <span className="tag">AI: {p.sky_label} {Math.round(p.sky_confidence * 100)}%</span>}

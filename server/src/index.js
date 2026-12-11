@@ -8,6 +8,7 @@ import { stream } from './realtime.js';
 import sites from './routes/sites.js';
 import readings from './routes/readings.js';
 import alerts from './routes/alerts.js';
+import area from './routes/area.js';
 import dashboard from './routes/dashboard.js';
 import auth from './routes/auth.js';
 import posts from './routes/posts.js';
@@ -69,6 +70,7 @@ app.post('/api/auth/check', (_req, res) => res.json({ ok: true })); // only reac
 app.use('/api/sites', sites);
 app.use('/api/readings', readings);
 app.use('/api/alerts', alerts);
+app.use('/api/area', area);
 app.use('/api/dashboard', (_req, _res, next) => { collectIfDue().catch(() => {}); next(); }, dashboard); // a visitor also triggers a due reading
 app.use('/api/forecast', forecast);
 app.use('/api/ai', aiLimit, ai);

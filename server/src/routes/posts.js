@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { pool } from '../db.js';
+import { placeFor } from '../cebu.js';
 
 const r = Router();
 const q = async (sql, args) => (await pool.query(sql, args))[0];
@@ -35,10 +36,17 @@ r.get('/', h(async (req, res) => {
 r.post('/', h(async (req, res) => {
   const { photo, caption, sky_label, sky_confidence } = req.body;
   if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo || '')) return res.status(400).json({ error: 'Choose a photo.' });
+  // Optional location: only the nearest Cebu town NAME is saved. The coordinates are thrown away.
+  const place = placeFor(Number(req.body.lat), Number(req.body.lon))?.label || null;
   const [latest] = await q('SELECT reading_id FROM readings ORDER BY recorded_at DESC LIMIT 1');
-  await q('INSERT INTO sky_posts (user_id, reading_id, caption, photo, sky_label, sky_confidence) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.user.user_id, latest?.reading_id ?? null, String(caption || '').slice(0, 300), photo, sky_label ? String(sky_label).slice(0, 50) : null, Number(sky_confidence) || null]);
-  res.json({ ok: true });
+  const base = [req.user.user_id, latest?.reading_id ?? null, String(caption || '').slice(0, 300), photo, sky_label ? String(sky_label).slice(0, 50) : null, Number(sky_confidence) || null];
+  try {
+    await q('INSERT INTO sky_posts (user_id, reading_id, caption, photo, sky_label, sky_confidence, place_name) VALUES (?, ?, ?, ?, ?, ?, ?)', [...base, place]);
+  } catch (e) {
+    if (e.code !== 'ER_BAD_FIELD_ERROR') throw e; // place_name column not added yet: still post the photo
+    await q('INSERT INTO sky_posts (user_id, reading_id, caption, photo, sky_label, sky_confidence) VALUES (?, ?, ?, ?, ?, ?)', base);
+  }
+  res.json({ ok: true, place });
 }));
 r.post('/:id/comments', h(async (req, res) => {
   const body = String(req.body.body || '').trim().slice(0, 300);

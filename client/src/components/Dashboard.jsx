@@ -7,6 +7,7 @@ import { aqiBand, fmtDate, METRIC_LABEL } from '../util.js';
 import { useTick } from '../live.js';
 import AqiScale from './AqiScale.jsx';
 import Forecast from './Forecast.jsx';
+import AreaCard from './AreaCard.jsx';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
 ChartJS.defaults.font.family = "'Schibsted Grotesk', sans-serif";
@@ -41,7 +42,7 @@ export default function Dashboard() {
     api.get(`/dashboard/compare?site_id=${siteId}`).then(setCmp).catch((e) => setErr(e.message));
   }, [siteId, tick]);
 
-  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as resolved.'); }).catch((e) => setErr(e.message));
+  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as reviewed.'); }).catch((e) => setErr(e.message));
   const many = sites.length > 1;
   const hasData = sites.some((s) => s.readings_count > 0);
   const p = cmp?.periods;
@@ -82,12 +83,14 @@ export default function Dashboard() {
       {err && <p className="error" role="alert">{err}</p>}
       {!sites.length && !err && <p className="empty">No sites yet. Add one under Sites, then record or simulate readings.</p>}
 
+      <AreaCard />
+
       <div className={`site-grid${sites.length === 1 ? ' solo' : ''}`}>
         {sites.map((s) => {
           const l = s.latest;
           return (
             <article key={s.site_id} className="site">
-              <h3>{s.site_name}</h3>
+              <h3>{s.site_name}{s.site_name.includes('CTU Danao') && <span className="tag main-tag">Main site</span>}</h3>
               <p className="muted">{s.location}</p>
               {l ? (
                 <>
@@ -199,7 +202,7 @@ export default function Dashboard() {
       )}
 
       <div className="panel">
-        <h3>Open alerts ({alerts.length})</h3>
+        <h3>Alerts to review ({alerts.length})</h3>
         {!alerts.length ? <p className="empty">Nothing over its limit right now.</p> : (
           <ul className="alerts">
             {(showAll ? alerts : alerts.slice(0, 6)).map((a) => (
