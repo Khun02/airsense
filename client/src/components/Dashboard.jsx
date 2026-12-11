@@ -58,13 +58,30 @@ export default function Dashboard() {
     ['Air quality (AQI)', '', 'aqi', 0],
   ];
 
+  const weekChart = hasData && trend.length > 0 && (
+            <div className="panel trend-box">
+              <h3>Last 7 days</h3>
+              <div className="chart-box"><Line
+                data={{
+                  labels: trend.map((d) => d.day.slice(5, 10)),
+                  datasets: [
+                    { label: 'AQI', data: trend.map((d) => d.avg_aqi), borderColor: '#B9482B', backgroundColor: '#B9482B', yAxisID: 'y', tension: 0.3 },
+                    { label: 'Temp °C', data: trend.map((d) => d.avg_temperature), borderColor: '#2E6B5C', backgroundColor: '#2E6B5C', yAxisID: 'y1', tension: 0.3 },
+                    { label: 'Humidity %', data: trend.map((d) => d.avg_humidity), borderColor: '#7FB2C2', backgroundColor: '#7FB2C2', yAxisID: 'y1', tension: 0.3 },
+                  ],
+                }}
+                options={{ maintainAspectRatio: false, scales: { y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
+              /></div>
+            </div>
+  );
+
   return (
     <section>
       <header className="page-head ph-dash"><h2>Dashboard</h2><p className="muted">Real-time air quality at CTU Danao Campus</p></header>
       {err && <p className="error" role="alert">{err}</p>}
       {!sites.length && !err && <p className="empty">No sites yet. Add one under Sites, then record or simulate readings.</p>}
 
-      <div className="site-grid">
+      <div className={`site-grid${sites.length === 1 ? ' solo' : ''}`}>
         {sites.map((s) => {
           const l = s.latest;
           return (
@@ -89,7 +106,8 @@ export default function Dashboard() {
             </article>
           );
         })}
-        {sites.length === 1 && <Forecast className="span2" />}
+        {sites.length === 1 && <Forecast />}
+        {sites.length === 1 && weekChart}
       </div>
       {many && <Forecast className="wide" />}
 
@@ -159,24 +177,11 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="split">
-            <div className="panel">
-              <h3>Last 7 days</h3>
-              <Line
-                data={{
-                  labels: trend.map((d) => d.day.slice(5, 10)),
-                  datasets: [
-                    { label: 'AQI', data: trend.map((d) => d.avg_aqi), borderColor: '#B9482B', backgroundColor: '#B9482B', yAxisID: 'y', tension: 0.3 },
-                    { label: 'Temp °C', data: trend.map((d) => d.avg_temperature), borderColor: '#2E6B5C', backgroundColor: '#2E6B5C', yAxisID: 'y1', tension: 0.3 },
-                    { label: 'Humidity %', data: trend.map((d) => d.avg_humidity), borderColor: '#7FB2C2', backgroundColor: '#7FB2C2', yAxisID: 'y1', tension: 0.3 },
-                  ],
-                }}
-                options={{ scales: { y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
-              />
-            </div>
+          <div className={many ? 'split' : 'hour-full'}>
+            {many && weekChart}
             <div className="panel">
               <h3>By hour of day (last 7 days)</h3>
-              <Line
+              <div className="chart-box"><Line
                 data={{
                   labels: hours.map((h) => String(h).padStart(2, '0')),
                   datasets: [
@@ -185,8 +190,8 @@ export default function Dashboard() {
                     { label: 'Humidity %', data: hourData('avg_humidity'), borderColor: '#7FB2C2', backgroundColor: '#7FB2C2', yAxisID: 'y1', tension: 0.3, spanGaps: true },
                   ],
                 }}
-                options={{ scales: { x: { title: { display: true, text: 'Hour (24h)' } }, y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
-              />
+                options={{ maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Hour (24h)' } }, y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
+              /></div>
             </div>
           </div>
         </>
