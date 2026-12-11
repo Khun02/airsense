@@ -122,7 +122,7 @@ export default function Readings() {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>When</th><th>Site</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Source</th><th>Photo</th><th className="admin-only"></th></tr></thead>
+            <thead><tr><th>When</th><th>Site</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Source</th><th className="admin-only"></th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.reading_id}>
@@ -132,14 +132,10 @@ export default function Readings() {
                   <td>{Number(r.humidity)}%</td>
                   <td><span className="dot" style={{ background: aqiBand(r.air_quality).color }} />{r.air_quality}</td>
                   <td>{r.source === 'device' ? 'Open-Meteo' : 'Manual'}{r.photo_path || sky_ids.has(r.reading_id) ? ' + sky photo' : ''}</td>
-                  <td>
-                    {r.photo_path && <a href={assetUrl(r.photo_path)} target="_blank" rel="noreferrer"><img className="thumb" width="44" height="44" loading="lazy" decoding="async" src={assetUrl(r.photo_path)} alt={`Sky photo taken at ${r.site_name} on ${fmtDate(r.recorded_at)}`} /></a>}
-                    {r.sky_label && <span className="tag">{r.sky_label} {Math.round(r.sky_confidence * 100)}%</span>}
-                  </td>
                   <td className="actions admin-only"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan="8" className="empty">No readings match. Change the filters or check back later.</td></tr>}
+              {!rows.length && <tr><td colSpan="7" className="empty">No readings match. Change the filters or check back later.</td></tr>}
             </tbody>
           </table>
         </div>

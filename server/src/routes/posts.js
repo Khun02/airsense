@@ -56,6 +56,8 @@ r.post('/:id/delete', h(async (req, res) => {
   const staff = process.env.ADMIN_KEY && req.body.key === process.env.ADMIN_KEY;
   const done = await q('DELETE FROM sky_posts WHERE post_id = ? AND (user_id = ? OR ?)', [req.params.id, req.user.user_id, !!staff]);
   if (!done.affectedRows) return res.status(403).json({ error: 'You can only delete your own photo.' });
+  await q('DELETE FROM sky_comments WHERE post_id = ?', [req.params.id]);
+  await q('DELETE FROM sky_reacts WHERE post_id = ?', [req.params.id]);
   res.json({ ok: true });
 }));
 export default r;

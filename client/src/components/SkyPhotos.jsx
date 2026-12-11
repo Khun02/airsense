@@ -45,6 +45,11 @@ export default function SkyPhotos() {
     && `${p.caption || ''} ${p.username} ${p.sky_label || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const pages = Math.max(1, Math.ceil(shown.length / PER)), cur = Math.min(pg, pages), slice = shown.slice((cur - 1) * PER, cur * PER);
   const act = async (fn, ok) => { setErr(''); setBusy(true); try { await fn(); await load(); if (ok) notify('success', ok); } catch (e) { fail(e); setErr(e.message); } setBusy(false); };
+  const canDelete = (p) => !!p.mine || !!getKey();
+  const del = async (p) => {
+    const ok = await confirmBox({ title: 'Delete this photo?', text: 'The photo, its comments and reactions will be removed for everyone.', ok: 'Delete photo', danger: true });
+    if (ok) act(() => posts(`/${p.post_id}/delete`, { key: getKey() }), 'Photo deleted.');
+  };
   const submit = (e, fn, ok) => { e.preventDefault(); const form = e.target; act(async () => { await fn(new FormData(form)); form.reset(); }, ok); };
 
   return (
@@ -77,11 +82,18 @@ export default function SkyPhotos() {
       {view === 'grid' && (
         <div className="sky-grid">
           {slice.map((p) => (
-            <button type="button" className="sky-card" key={p.post_id} onClick={() => { setView('list'); setQ(p.caption || p.username); }}>
-              <img src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} loading="lazy" />
-              <span>{fmtDate(p.created_at)}</span>
-              <span className="muted small">{p.sky_label ? `${p.sky_label}, ` : ''}CTU Danao Campus</span>
-            </button>
+            <div className="sky-card-wrap" key={p.post_id}>
+              <button type="button" className="sky-card" onClick={() => { setView('list'); setQ(p.caption || p.username); }}>
+                <img src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} loading="lazy" />
+                <span>{fmtDate(p.created_at)}</span>
+                <span className="muted small">{p.sky_label ? `${p.sky_label}, ` : ''}CTU Danao Campus</span>
+              </button>
+              {canDelete(p) && (
+                <button type="button" className="sky-del" disabled={busy} aria-label="Delete this photo" title="Delete photo" onClick={() => del(p)}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -93,7 +105,7 @@ export default function SkyPhotos() {
           {p.sky_label && <span className="tag">AI: {p.sky_label} {Math.round(p.sky_confidence * 100)}%</span>}
           <div className="reacts">
             {p.reacts.map((x) => <button key={x.emoji} className={x.on ? 'on' : ''} aria-pressed={x.on} onClick={() => act(() => posts(`/${p.post_id}/react`, { emoji: x.emoji }))}>{x.emoji} {x.count}</button>)}
-            {(!!p.mine || getKey()) && <button onClick={async () => (await confirmBox({ title: 'Delete this photo?', text: 'The photo, its comments and reactions will be removed for everyone.', ok: 'Delete photo', danger: true })) && act(() => posts(`/${p.post_id}/delete`, { key: getKey() }), 'Photo deleted.')}>Delete</button>}
+            {canDelete(p) && <button type="button" className="danger" disabled={busy} onClick={() => del(p)}>Delete photo</button>}
           </div>
           {p.comments.map((c) => <div key={c.comment_id}><Who x={c} /><p>{c.body}</p></div>)}
           <form className="reply" onSubmit={(e) => submit(e, (f) => posts(`/${p.post_id}/comments`, { body: f.get('body') }), 'Comment sent.')}>
