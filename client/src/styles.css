@@ -275,3 +275,16 @@ input, select, textarea { border: 1px solid var(--line); border-radius: 10px; pa
 .aqi-range { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: auto 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
 .aqi-range dt { color: var(--muted); font-size: .8rem; } .aqi-range dd { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--ink); }
 @media (max-width: 980px) { .site-row { grid-template-columns: 1fr; } .aqi-range { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===== Use the full width; 7-day card under site + conditions ===== */
+main { max-width: 1680px; }
+.site-row { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr); }
+#root .week { grid-column: 1 / -1; margin: 0; }
+.week .row { flex-wrap: wrap; margin-bottom: .8rem; } .week h3 { margin: 0; }
+.week-cols { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .75rem; }
+.day { display: grid; justify-items: center; gap: .3rem; padding: .8rem .4rem; border-radius: 12px; background: #F3F8F7; text-align: center; }
+.day:last-child { background: #E3F1EF; outline: 2px solid var(--pine); }
+.range { position: relative; width: 12px; height: 80px; border-radius: 99px; background: #E1EAE8; margin: .3rem 0; }
+.range i { position: absolute; left: 0; right: 0; border-radius: 99px; }
+.day .aqi { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+@media (max-width: 760px) { .week-cols { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }

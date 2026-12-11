@@ -41,6 +41,38 @@ function Conditions({ site, d }) {
   );
 }
 
+// Daily averages for the last 7 days (Manila dates), one column per day
+function Week({ site, tick }) {
+  const [days, setDays] = useState(null);
+  useEffect(() => { api.get(`/dashboard/trend?site_id=${site.site_id}&days=7`).then(setDays).catch(() => setDays([])); }, [site.site_id, tick]);
+  const max = Math.max(Number(site.max_air_quality) || 100, ...(days || []).map((d) => Number(d.highest_aqi) || 0));
+  return (
+    <div className="panel week">
+      <div className="row"><h3 className="h-ico">Last 7 days</h3><span className="muted small">Daily averages. The bar shows the AQI range for the day.</span></div>
+      {days && !days.length && <p className="empty">No readings in the last 7 days.</p>}
+      <div className="week-cols">
+        {(days || []).map((d) => {
+          const b = aqiBand(Number(d.avg_aqi));
+          const date = new Date(`${String(d.day).slice(0, 10)}T12:00:00+08:00`);
+          return (
+            <div className="day" key={d.day}>
+              <span className="muted small">{date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Manila' })}</span>
+              <strong>{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })}</strong>
+              <div className="range" aria-label={`AQI ${d.lowest_aqi} to ${d.highest_aqi}`}>
+                <i style={{ bottom: `${(d.lowest_aqi / max) * 100}%`, height: `${Math.max(4, ((d.highest_aqi - d.lowest_aqi) / max) * 100)}%`, background: b.color }} />
+              </div>
+              <span className="aqi" style={{ color: b.color }}>{d.avg_aqi}</span>
+              <span className="tag" style={{ background: `${b.color}22`, color: b.color }}>{b.label}</span>
+              <span className="small">{Number(d.avg_temperature)} °C</span>
+              <span className="small">{Number(d.avg_humidity)} %</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function Sites() {
   const [cmp, setCmp] = useState([]);
   const tk = useTick();
@@ -100,6 +132,7 @@ export default function Sites() {
             <div className="actions admin-only"><button className="ghost" onClick={() => edit(s)}>Edit</button><button className="danger" onClick={() => remove(s)}>Delete</button></div>
           </article>
           <Conditions site={s} d={cmp.find((c) => c.site_id === s.site_id)} />
+          <Week site={s} tick={tk} />
           </div>
         ))}
         {!sites.length && <p className="panel empty">No sites yet. Staff can add the first one above.</p>}
