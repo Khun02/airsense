@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
+import { aqiBand } from '../util.js';
 import { api } from '../api.js';
 import { useTick } from '../live.js';
 
 const blank = { site_name: '', location: '', max_temperature: 35, max_humidity: 85, max_air_quality: 100 };
 
 export default function Sites() {
+  const [cmp, setCmp] = useState([]);
+  const tk = useTick();
+  useEffect(() => { api.get('/dashboard').then(setCmp).catch(() => {}); }, [tk]); // eslint-disable-line
   const [sites, setSites] = useState([]);
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
@@ -49,6 +53,7 @@ export default function Sites() {
         {sites.map((s) => (
           <article className="panel site-card" key={s.site_id}>
             <div className="row"><h4>{s.site_name}</h4><span className="tag">Active</span></div>
+            <img className="site-photo" src="/campus.jpg" alt={`${s.site_name} building`} loading="lazy" />
             <p className="muted small loc">{s.location || 'No location set'}</p>
             <dl>
               <dt>Temperature limit</dt><dd>≤ {Number(s.max_temperature)} °C</dd>
@@ -59,6 +64,27 @@ export default function Sites() {
           </article>
         ))}
         {!sites.length && <p className="panel empty">No sites yet. Staff can add the first one above.</p>}
+      </div>
+      <div className="panel table-wrap compare">
+        <h3 className="h-ico">Site comparison</h3>
+        <table>
+          <thead><tr><th>Site</th><th>Temperature</th><th>Humidity</th><th>AQI</th><th>Status</th></tr></thead>
+          <tbody>
+            {cmp.map((c) => {
+              const l = c.latest, b = l && aqiBand(l.air_quality);
+              return (
+                <tr key={c.site_id}>
+                  <td><strong>{c.site_name}</strong></td>
+                  <td>{l ? `${Number(l.temperature)} °C` : '–'}</td>
+                  <td>{l ? `${Number(l.humidity)} %` : '–'}</td>
+                  <td><strong style={{ color: b?.color }}>{l ? l.air_quality : '–'}</strong></td>
+                  <td>{b ? <span className="tag" style={{ background: `${b.color}22`, color: b.color }}>{b.label}</span> : <span className="muted small">No readings yet</span>}</td>
+                </tr>
+              );
+            })}
+            {!cmp.length && <tr><td colSpan="5" className="empty">No readings to compare yet.</td></tr>}
+          </tbody>
+        </table>
       </div>
     </section>
   );

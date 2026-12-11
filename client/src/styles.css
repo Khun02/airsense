@@ -237,3 +237,24 @@ input, select, textarea { border: 1px solid var(--line); border-radius: 10px; pa
 .site-card .loc { margin: .3rem 0 .9rem; }
 .site-card dl { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; margin: 0 0 .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 .site-card dt { color: var(--muted); } .site-card dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* ===== Sites photo + comparison, Sky photos gallery ===== */
+.site-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-top: .7rem; }
+#root .compare { margin-top: 1.25rem; }
+.ph-sky { --pi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F6F6A' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 7h3l2-2h6l2 2h3v12H4z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E"); }
+.sky-stats { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 1rem; align-items: center; }
+.sky-stats div { display: grid; padding-left: 1rem; border-left: 1px solid var(--line); }
+.sky-stats div:first-child { border-left: 0; padding-left: 0; }
+.sky-stats span { color: var(--muted); font-size: .85rem; } .sky-stats strong { font-size: 1.8rem; color: var(--ink); line-height: 1.1; }
+.sky-tools { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; padding: .8rem 1rem; }
+.sky-tools input[type='search'] { flex: 1 1 220px; }
+.seg { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#root .seg button { background: #fff; color: var(--pine); border: 0; border-radius: 0; padding: .45rem .9rem; font-weight: 700; }
+#root .seg button.on { background: var(--pine); color: #fff; }
+.sky-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+#root .sky-card { display: grid; gap: .2rem; text-align: left; padding: .55rem .55rem .8rem; background: rgba(255,255,255,.92); color: var(--ink); font-weight: 600; font-size: .85rem;
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 20px rgba(15,59,58,.08); cursor: pointer; }
+.sky-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-bottom: .35rem; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; justify-content: flex-end; background: rgba(255,255,255,.85); border-radius: var(--r); padding: .7rem 1rem; }
+.pager .muted { margin-right: auto; }
+@media (max-width: 640px) { .sky-stats { grid-template-columns: repeat(3, 1fr); } .sky-stats button { grid-column: 1 / -1; } }

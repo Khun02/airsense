@@ -35,20 +35,56 @@ export default function SkyPhotos() {
   const [list, setList] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const load = () => posts().then(setList).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
+  const [q, setQ] = useState(''), [range, setRange] = useState('all'), [view, setView] = useState('grid'), [pg, setPg] = useState(1), [show, setShow] = useState(false);
+  const PER = 12, now = Date.now(), DAY = 864e5;
+  const ymd = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const today = (list || []).filter((p) => ymd(p.created_at) === ymd(now)).length;
+  const week = (list || []).filter((p) => now - new Date(p.created_at) < 7 * DAY).length;
+  const shown = (list || []).filter((p) => (range === 'today' ? ymd(p.created_at) === ymd(now) : range === 'week' ? now - new Date(p.created_at) < 7 * DAY : true)
+    && `${p.caption || ''} ${p.username} ${p.sky_label || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const pages = Math.max(1, Math.ceil(shown.length / PER)), cur = Math.min(pg, pages), slice = shown.slice((cur - 1) * PER, cur * PER);
   const act = async (fn) => { setErr(''); setBusy(true); try { await fn(); await load(); } catch (e) { setErr(e.message); } setBusy(false); };
   const submit = (e, fn) => { e.preventDefault(); const form = e.target; act(async () => { await fn(new FormData(form)); form.reset(); }); };
 
   return (
     <section>
-      <header className="page-head"><h2>Sky photos</h2></header>
-      <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }))}>
+      <header className="page-head ph-sky"><h2>Sky photos</h2><p className="muted">View and manage sky photos taken at CTU Danao Campus</p></header>
+      <div className="panel sky-stats">
+        <div><span>Total photos</span><strong>{list ? list.length : '–'}</strong></div>
+        <div><span>Today</span><strong>{list ? today : '–'}</strong></div>
+        <div><span>Last 7 days</span><strong>{list ? week : '–'}</strong></div>
+        <button type="button" onClick={() => setShow((v) => !v)} aria-expanded={show}>{show ? 'Close' : 'Capture now'}</button>
+      </div>
+      {show && <form className="panel feed-item" onSubmit={(e) => submit(e, async (f) => posts('', { ...(await prepare(f.get('file'))), caption: f.get('caption') }))}>
         <label>Your sky photo<input name="file" type="file" accept="image/*" required /></label>
         <label>Caption<input name="caption" maxLength={300} placeholder="How does the sky look?" /></label>
         <button type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Post photo'}</button>
-      </form>
+      </form>}
+      <div className="panel sky-tools">
+        <input type="search" aria-label="Search photos" placeholder="Search photos" value={q} onChange={(e) => { setQ(e.target.value); setPg(1); }} />
+        <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setPg(1); }}>
+          <option value="all">All dates</option><option value="today">Today</option><option value="week">Last 7 days</option>
+        </select>
+        <div className="seg" role="group" aria-label="View">
+          <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>Grid</button>
+          <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+        </div>
+      </div>
       {err && <p className="error" role="alert">{err}</p>}
       {list && !list.length && <p className="empty">No sky photos yet. Post the first one.</p>}
-      {list?.map((p) => (
+      {list && !!list.length && !shown.length && <p className="panel empty">No photos match your search.</p>}
+      {view === 'grid' && (
+        <div className="sky-grid">
+          {slice.map((p) => (
+            <button type="button" className="sky-card" key={p.post_id} onClick={() => { setView('list'); setQ(p.caption || p.username); }}>
+              <img src={p.photo} alt={p.caption || `Sky photo by ${p.username}`} loading="lazy" />
+              <span>{fmtDate(p.created_at)}</span>
+              <span className="muted small">{p.sky_label ? `${p.sky_label}, ` : ''}CTU Danao Campus</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {view === 'list' && slice.map((p) => (
         <article className="panel feed-item" key={p.post_id}>
           <Who x={p} />
           {p.caption && <p>{p.caption}</p>}
@@ -65,6 +101,14 @@ export default function SkyPhotos() {
           </form>
         </article>
       ))}
+      {shown.length > 0 && (
+        <nav className="pager" aria-label="Photo pages">
+          <span className="muted small">Showing {(cur - 1) * PER + 1}–{Math.min(cur * PER, shown.length)} of {shown.length} photos</span>
+          <button type="button" className="ghost" disabled={cur === 1} onClick={() => setPg(cur - 1)}>Previous</button>
+          <span>Page {cur} of {pages}</span>
+          <button type="button" className="ghost" disabled={cur === pages} onClick={() => setPg(cur + 1)}>Next</button>
+        </nav>
+      )}
     </section>
   );
 }
