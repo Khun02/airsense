@@ -129,7 +129,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 800px) { .site-grid .span2 { grid-column: auto; } }
 
 /* Account and settings */
-.account { max-width: 26rem; display: grid; gap: .75rem; margin-bottom: 1rem; }
-.account form { display: grid; gap: .75rem; }
-.account .ghost-dark { background: none; border: 0; color: var(--pine); text-decoration: underline; justify-self: start; padding: 0; }
+.settings { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.account { flex: 1 1 18rem; max-width: 28rem; }
+.account, .account form, .auth-body, .auth-body form { display: flex; flex-direction: column; gap: .75rem; }
+.account input, .auth input { width: 100%; }
+.account label.check, .auth label.check { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.account label.check input, .auth label.check input { width: auto; }
 .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+.auth { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1.5rem 1rem; }
+.auth-card { width: min(100%, 25rem); background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(20, 48, 46, .25); }
+.auth-brand { background: var(--ink); color: var(--paper); padding: 1.5rem 2rem; display: grid; }
+.auth-brand strong { font-size: 1.8rem; } .auth-brand span { color: var(--sky); font-size: .9rem; }
+.auth-body { padding: 1.5rem 2rem 2rem; }
+.auth h2 { font-size: 1.35rem; }
+.auth p { margin: 0; } p.auth { display: grid; }
+.auth .link, .account .link { background: none; border: 0; padding: 0; color: var(--pine); text-decoration: underline; align-self: center; width: auto; }
+.auth .secondary, .account .secondary { background: transparent; color: var(--pine); border: 1px solid var(--pine); }
+.notice { background: var(--mist); border-radius: 8px; padding: .6rem .8rem; }
+.or, .switch { text-align: center; color: var(--muted); }

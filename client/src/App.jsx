@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, getKey, setKey } from './api.js';
 import { TickProvider, useLiveStream } from './live.js';
 import { ROUTES, applySeo } from './seo.js';
+import Settings, { AuthScreen, call, token } from './components/Account.jsx';
 
 // Each page is its own small JavaScript file, loaded only when visited (faster first load).
 const Dashboard = lazy(() => import('./components/Dashboard.jsx'));
@@ -9,8 +10,7 @@ const Readings = lazy(() => import('./components/Readings.jsx'));
 const Alerts = lazy(() => import('./components/Alerts.jsx'));
 const Sites = lazy(() => import('./components/Sites.jsx'));
 const Insights = lazy(() => import('./components/Insights.jsx'));
-const Account = lazy(() => import('./components/Account.jsx'));
-const PAGES = { '/account': Account, '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
+const PAGES = {  '/': Dashboard, '/readings': Readings, '/alerts': Alerts, '/sites': Sites, '/ai-insights': Insights };
 
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {
@@ -47,6 +47,9 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [keyText, setKeyText] = useState('');
   const [keyErr, setKeyErr] = useState('');
+  const [user, setUser] = useState(token() ? undefined : null); // undefined = still checking
+  useEffect(() => { if (token()) call('/me').then(setUser).catch(() => setUser(null)); }, []);
+  useEffect(() => { if (user && ['/login', '/register', '/forgot'].includes(path)) go('/'); }, [user, path]);
 
   useEffect(() => { applySeo(path); document.getElementById('main')?.focus({ preventScroll: true }); }, [path]);
   // Is editing unlocked? (Also true on your own PC when no ADMIN_KEY is set.)
@@ -60,6 +63,9 @@ export default function App() {
   }
   const lock = () => { setKey(''); setAdmin(false); };
 
+  if (user === undefined) return <p className="auth" role="status">Connecting to AirSense… this can take a minute.</p>;
+  if (!user) return <AuthScreen path={path} go={go} onSignIn={(u) => { setUser(u); go('/'); }} />;
+
   const Page = PAGES[path];
   return (
     <TickProvider value={tick}>
@@ -72,7 +78,7 @@ export default function App() {
             {Object.entries(ROUTES).map(([to, r]) => (
               <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}>{r.label}</Link>
             ))}
-            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''}>Account</Link>
+            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''}>Settings</Link>
           </nav>
           <p className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live: updates appear instantly' : 'Reconnecting…'}</p>
           <div className="unlock">
@@ -90,7 +96,7 @@ export default function App() {
         <div className="content">
           <main id="main" tabIndex={-1}>
             <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-              {Page ? <Page /> : <NotFound go={go} />}
+              {path === '/account' ? <Settings user={user} setUser={(u) => { setUser(u); if (!u) go('/login'); }} /> : Page ? <Page /> : <NotFound go={go} />}
             </Suspense>
           </main>
           <footer className="foot">

@@ -2,100 +2,134 @@ import { useEffect, useRef, useState } from 'react';
 import { apiBase, assetUrl } from '../api.js';
 
 const KEY = 'airsense_session', G = import.meta.env.VITE_GOOGLE_CLIENT_ID, F = import.meta.env.VITE_FACEBOOK_APP_ID;
-const token = () => localStorage.getItem(KEY);
-async function call(path, body) {
+export const token = () => localStorage.getItem(KEY);
+export async function call(path, body) {
   const headers = token() ? { Authorization: `Bearer ${token()}` } : {};
   const form = body instanceof FormData;
   if (body && !form) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${apiBase}/api/auth${path}`, { method: body ? 'POST' : 'GET', headers, body: form ? body : body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status });
+  if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
 }
-const script = (src, onload) => { const s = document.createElement('script'); s.src = src; s.onload = onload; document.body.appendChild(s); };
+function useTask() {
+  const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const run = async (fn) => { setMsg(''); setBusy(true); try { await fn(); } catch (e) { setMsg(e.message); } finally { setBusy(false); } };
+  return { msg, setMsg, busy, run };
+}
+const script = (src, ready) => {
+  let s = document.querySelector(`script[src="${src}"]`);
+  if (s?.dataset.ready) return ready();
+  if (!s) { s = Object.assign(document.createElement('script'), { src }); s.addEventListener('load', () => { s.dataset.ready = 1; }); document.body.appendChild(s); }
+  s.addEventListener('load', ready);
+};
 
 function Social({ user, done, run }) {
   const box = useRef(null);
+  const send = (provider, t) => run(async () => done(await call('/social', { provider, token: t })));
   useEffect(() => {
     if (G && !user?.google) script('https://accounts.google.com/gsi/client', () => {
-      window.google.accounts.id.initialize({ client_id: G, callback: (x) => run(async () => done(await call('/social', { provider: 'google', token: x.credential }))) });
+      window.google.accounts.id.initialize({ client_id: G, callback: (x) => send('google', x.credential) });
       if (box.current) window.google.accounts.id.renderButton(box.current, { text: 'continue_with' });
     });
     if (F) script('https://connect.facebook.net/en_US/sdk.js', () => window.FB.init({ appId: F, version: 'v21.0' }));
   }, []);
-  const facebook = () => window.FB?.login((x) => x.authResponse && run(async () => done(await call('/social', { provider: 'facebook', token: x.authResponse.accessToken }))));
   return (<>
-    {!user?.google && <div ref={box} />}
-    {F && !user?.facebook && <button type="button" onClick={facebook}>Continue with Facebook</button>}
+    {G && !user?.google && <div ref={box} />}
+    {F && !user?.facebook && <button type="button" className="secondary" onClick={() => window.FB?.login((x) => x.authResponse && send('facebook', x.authResponse.accessToken))}>Continue with Facebook</button>}
   </>);
 }
 
-export default function Account() {
-  const [user, setUser] = useState(null);
-  const [mode, setMode] = useState('login'); // login | register | forgot
-  const [sent, setSent] = useState(false);
-  const [msg, setMsg] = useState('');
-  useEffect(() => { if (token()) call('/me').then(setUser).catch((e) => e.status === 401 && localStorage.removeItem(KEY)); }, []);
-  const run = async (fn) => { setMsg(''); try { await fn(); } catch (e) { setMsg(e.message); } };
-  const done = (d) => { localStorage.setItem(KEY, d.token); setUser(d.user); setSent(false); setMode('login'); };
-  const swap = (m) => { setMode(m); setSent(false); setMsg(''); };
-
+function EmailForm({ mode, email = '', done }) {
+  const [sent, setSent] = useState(false), [show, setShow] = useState(false);
+  const [v, setV] = useState({ email, password: '', confirm: '', code: '' });
+  const { msg, setMsg, busy, run } = useTask();
+  const field = (name) => ({ name, value: v[name], required: true, onChange: (e) => setV({ ...v, [name]: e.target.value }) });
+  const creating = mode === 'register' || (mode === 'forgot' && sent);
+  const request = async () => { await call(`/${mode}`, v); setSent(true); setMsg(mode === 'forgot' ? 'If that email has an account, a code is on its way. Check spam too.' : 'We emailed you a 6-digit code. Check spam too.'); };
   const submit = (e) => {
     e.preventDefault();
-    const v = Object.fromEntries(new FormData(e.target));
+    if (creating && v.password !== v.confirm) return setMsg('The passwords do not match.');
     run(async () => {
       if (mode === 'login') return done(await call('/login', v));
-      if (!sent) { await call(`/${mode}`, v); setSent(true); return setMsg('Check your email for a 6-digit code.'); }
+      if (!sent) return request();
       done(await call(mode === 'register' ? '/verify' : '/reset', v));
     });
   };
-  const emailForm = (
-    <form key={mode} onSubmit={submit}>
-      <label>Email<input name="email" type="email" required readOnly={sent} defaultValue={user?.email || ''} /></label>
-      {(mode !== 'forgot' || sent) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<input name="password" type="password" minLength={8} required /></label>}
-      {sent && <label>6-digit code<input name="code" inputMode="numeric" maxLength={6} required /></label>}
-      <button type="submit">{mode === 'login' ? 'Log in' : !sent ? 'Send code' : mode === 'register' ? 'Verify email' : 'Reset password'}</button>
+  const type = show ? 'text' : 'password';
+  return (
+    <form onSubmit={submit}>
+      {msg && <p className="notice" role="status">{msg}</p>}
+      <label>Email<input type="email" autoComplete="email" readOnly={sent} {...field('email')} /></label>
+      {(mode !== 'forgot' || sent) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<input type={type} minLength={8} autoComplete={creating ? 'new-password' : 'current-password'} {...field('password')} /></label>}
+      {creating && <label>Confirm password<input type={type} minLength={8} autoComplete="new-password" {...field('confirm')} /></label>}
+      {(mode !== 'forgot' || sent) && <label className="check"><input type="checkbox" checked={show} onChange={() => setShow(!show)} />Show password</label>}
+      {sent && <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} {...field('code')} /></label>}
+      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : !sent ? 'Send code' : mode === 'register' ? 'Create account' : 'Reset password'}</button>
+      {sent && <button type="button" className="link" disabled={busy} onClick={() => run(request)}>Send a new code</button>}
+      {sent && <button type="button" className="link" onClick={() => { setSent(false); setMsg(''); }}>Use a different email</button>}
     </form>
   );
+}
+
+export function AuthScreen({ path, go, onSignIn }) {
+  const mode = path === '/register' ? 'register' : path === '/forgot' ? 'forgot' : 'login';
+  const { msg, busy, run } = useTask();
+  const done = (d) => { localStorage.setItem(KEY, d.token); onSignIn(d.user); };
+  const title = { login: 'Log in', register: 'Create your account', forgot: 'Reset your password' }[mode];
+  return (
+    <main className="auth">
+      <div className="auth-card">
+        <div className="auth-brand"><strong>AirSense</strong><span>Live air quality at CTU Danao Campus</span></div>
+        <div className="auth-body">
+          <h2>{title}</h2>
+          <EmailForm key={mode} mode={mode} done={done} />
+          {mode === 'login' && <button className="link" onClick={() => go('/forgot')}>Forgot password?</button>}
+          {mode !== 'forgot' && (<>
+            <p className="or">or</p>
+            {msg && <p className="notice" role="alert">{msg}</p>}
+            <Social key={mode} done={done} run={run} />
+            <button className="secondary" disabled={busy} onClick={() => run(async () => done(await call('/guest', {})))}>Sign in as guest</button>
+          </>)}
+          <p className="switch">{mode === 'login' ? 'New to AirSense?' : 'Have an account?'} <button className="link" onClick={() => go(mode === 'login' ? '/register' : '/login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function Settings({ user, setUser }) {
+  const [mode, setMode] = useState(null);
+  const { msg, setMsg, busy, run } = useTask();
+  const done = (d) => { localStorage.setItem(KEY, d.token); setUser(d.user); setMode(null); setMsg('Saved.'); };
   const save = (e) => { e.preventDefault(); const f = new FormData(e.target); run(async () => { setUser(await call('/profile', f)); setMsg('Profile saved.'); }); };
   const logout = () => {
     if (user.guest && !window.confirm('This guest account cannot be recovered after logging out. Continue?')) return;
-    run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); setUser(null); swap('login'); });
+    run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); setUser(null); });
   };
-
   return (
     <section>
-      <header className="page-head"><h2>{user ? 'Settings' : 'Account'}</h2></header>
+      <header className="page-head"><h2>Settings</h2></header>
       {msg && <p className="panel" role="status">{msg}</p>}
-      {!user ? (
-        <div className="panel account">
-          {emailForm}
-          {mode !== 'register' && <button className="ghost-dark" onClick={() => swap('register')}>Create an account</button>}
-          {mode !== 'forgot' && <button className="ghost-dark" onClick={() => swap('forgot')}>Forgot password?</button>}
-          {mode !== 'login' && <button className="ghost-dark" onClick={() => swap('login')}>Back to log in</button>}
-          <Social done={done} run={run} />
-          <button onClick={() => run(async () => done(await call('/guest', {})))}>Sign in as guest</button>
-        </div>
-      ) : (<>
+      <div className="settings">
         <div className="panel account">
           <h3>Profile</h3>
           <img className="avatar" src={assetUrl(user.avatar) || '/avatar.svg'} alt="Your profile picture" />
           <form onSubmit={save}>
             <label>Username<input name="username" defaultValue={user.username} maxLength={60} /></label>
             <label>Profile picture (JPG, PNG or WebP, up to 5 MB)<input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-            <button type="submit">Save profile</button>
+            <button type="submit" disabled={busy}>Save profile</button>
           </form>
         </div>
         <div className="panel account">
           <h3>{user.guest ? 'Keep this guest account' : 'Sign-in and security'}</h3>
           {user.email && <p className="muted">{user.email}</p>}
           <Social user={user} done={done} run={run} />
-          {!user.email && mode !== 'register' && <button onClick={() => swap('register')}>Connect an email</button>}
-          {user.email && mode !== 'forgot' && <button onClick={() => swap('forgot')}>Change password</button>}
-          {mode !== 'login' && emailForm}
-          <button onClick={logout}>Log out</button>
+          {mode ? <EmailForm key={mode} mode={mode} email={user.email || ''} done={done} />
+            : <button onClick={() => setMode(user.email ? 'forgot' : 'register')}>{user.email ? 'Change password' : 'Connect an email'}</button>}
+          <button className="secondary" onClick={logout}>Log out</button>
         </div>
-      </>)}
+      </div>
     </section>
   );
 }

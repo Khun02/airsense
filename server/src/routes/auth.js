@@ -50,7 +50,10 @@ async function sendOtp(email, purpose, data) {
       headers: { Authorization: `Basic ${Buffer.from(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`).toString('base64')}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ Messages: [{ From: { Email: env.MAIL_FROM, Name: 'AirSense' }, To: [{ Email: email }], Subject: 'Your AirSense code', TextPart: `Your code is ${code}. It expires in 10 minutes.` }] }),
     });
-    if (!res.ok) { console.error('Mailjet:', res.status, await res.text()); fail('The code could not be emailed. Try again.', 502); }
+    const reply = await res.json().catch(() => ({}));
+    const sent = reply.Messages?.[0];
+    if (!res.ok || sent?.Status !== 'success') { console.error('Mailjet:', res.status, JSON.stringify(reply)); fail('The code could not be emailed. Try again.', 502); }
+    console.log('Mailjet accepted message', sent.To?.[0]?.MessageID);
   } else if (env.NODE_ENV === 'production') fail('Email is not set up on the server.', 503);
   else console.log(`OTP for ${email}: ${code}`);
   await q('REPLACE INTO otps VALUES (?, ?, ?, ?, 0, NOW(), NOW() + INTERVAL 10 MINUTE)', [email, purpose, sha(code), JSON.stringify(data)]);
