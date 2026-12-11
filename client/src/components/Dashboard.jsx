@@ -1,4 +1,3 @@
-import { notify } from '../notify.js';
 import { useEffect, useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend } from 'chart.js';
@@ -28,17 +27,15 @@ const show = (v, unit = '') => (v == null ? '–' : `${v}${unit}`);
 
 export default function Dashboard() {
   const [sites, setSites] = useState([]);
-  const [alerts, setAlerts] = useState([]);
   const [siteId, setSiteId] = useState('');
   const [trend, setTrend] = useState([]);
   const [cmp, setCmp] = useState(null);
   const [err, setErr] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const tick = useTick();
 
   const load = () =>
-    Promise.all([api.get('/dashboard'), api.get('/alerts?acknowledged=0')])
-      .then(([d, a]) => { setSites(d); setAlerts(a); setSiteId((id) => id || (d[0] ? String(d[0].site_id) : '')); })
+    api.get('/dashboard')
+      .then((d) => { setSites(d); setSiteId((id) => id || (d[0] ? String(d[0].site_id) : '')); })
       .catch((e) => setErr(e.message));
 
   useEffect(() => { load(); }, [tick]); // eslint-disable-line
@@ -48,7 +45,6 @@ export default function Dashboard() {
     api.get(`/dashboard/compare?site_id=${siteId}`).then(setCmp).catch((e) => setErr(e.message));
   }, [siteId, tick]);
 
-  const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as reviewed.'); }).catch((e) => setErr(e.message));
   const many = sites.length > 1;
   const hasData = sites.some((s) => s.readings_count > 0);
   const p = cmp?.periods;
@@ -206,24 +202,6 @@ export default function Dashboard() {
           </div>
         </>
       )}
-
-      <div className="panel">
-        <h3>Alerts to review ({alerts.length})</h3>
-        {!alerts.length ? <p className="empty">Nothing over its limit right now.</p> : (
-          <ul className="alerts">
-            {(showAll ? alerts : alerts.slice(0, 6)).map((a) => (
-              <li key={a.alert_id}>
-                <span>{a.message} <span className="muted small">{fmtDate(a.recorded_at)}</span></span>
-                <button className="ghost admin-only" onClick={() => acknowledge(a.alert_id)}>Acknowledge</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {alerts.length > 6 && (
-          <button className="ghost" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : `Show all ${alerts.length}`}</button>
-        )}
-        <p className="small"><a href="/alerts" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); window.history.pushState({}, '', '/alerts'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0, 0); }}>View alert history</a></p>
-      </div>
     </section>
   );
 }

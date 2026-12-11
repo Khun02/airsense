@@ -28,6 +28,11 @@ const P = {
 const Icon = ({ to }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[to]} /></svg>;
 const stamp = () => new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' });
 
+// Alerts the person has already looked at: remembered in this browser so the badge stays gone after a refresh.
+const SEEN_KEY = 'airsense_alerts_seen';
+const getSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
+const saveSeen = (n) => { try { localStorage.setItem(SEEN_KEY, String(n)); } catch { /* private mode */ } };
+
 const clean = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase() || '/';
 const usePath = () => {
   const [path, setPath] = useState(clean(window.location.pathname));
@@ -68,6 +73,16 @@ export default function App() {
   const [user, setUser] = useState(token() ? undefined : null); // undefined = still checking
   useEffect(() => { if (token()) call('/me').then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { if (user && ['/login', '/register', '/forgot'].includes(path)) go('/'); }, [user, path]);
+
+  // Bell badge: open alerts newer than the last time the bell was clicked.
+  const [seen, setSeen] = useState(getSeen());
+  const [openIds, setOpenIds] = useState([]);
+  useEffect(() => {
+    if (!user) return;
+    api.get('/alerts?acknowledged=0&limit=100').then((r) => setOpenIds(r.map((a) => Number(a.alert_id)))).catch(() => {});
+  }, [user, tick]);
+  const unseen = openIds.filter((id) => id > seen).length;
+  const openBell = () => { const top = Math.max(seen, ...openIds); saveSeen(top); setSeen(top); go('/alerts'); };
 
   useEffect(() => { applySeo(path); document.getElementById('main')?.focus({ preventScroll: true }); }, [path]);
   // Is editing unlocked? (Also true on your own PC when no ADMIN_KEY is set.)
@@ -122,7 +137,14 @@ export default function App() {
           </div>
         </aside>
         <div className="content">
-          <span className={`pill ${live ? 'on' : ''}`}>{live ? 'Live monitoring' : 'Reconnecting…'}</span>
+          <div className="topright">
+            <a href="/alerts" className={`bell${path === '/alerts' ? ' on' : ''}`} aria-label={unseen ? `Alerts, ${unseen} new` : 'Alerts'} title="Alerts"
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openBell(); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={P['/alerts']} /></svg>
+              {unseen > 0 && <span className="bell-badge" aria-hidden="true">{unseen > 99 ? '99+' : unseen}</span>}
+            </a>
+            <span className={`pill ${live ? 'on' : ''}`}>{live ? 'Live monitoring' : 'Reconnecting…'}</span>
+          </div>
           <main id="main" tabIndex={-1}>
             <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
               {path === '/account' ? <Settings user={user} setUser={(u) => { setUser(u); if (!u) go('/login'); }} /> : Page ? <Page /> : <NotFound go={go} />}
