@@ -29,7 +29,7 @@ export default function Alerts() {
   const acknowledge = (id) => api.send('PATCH', `/alerts/${id}/acknowledge`).then(() => { load(); notify('success', 'Alert marked as resolved.'); }).catch((e) => { setErr(e.message); fail(e); });
 
   const resolveAll = async () => {
-    if (!(await confirmBox({ title: 'Mark all alerts as resolved?', text: `All ${open}${open === PAGE ? '+' : ''} open alert${open === 1 ? '' : 's'} will be marked as resolved for everyone. This cannot be undone.`, ok: 'Mark all resolved' }))) return;
+    if (!(await confirmBox({ title: 'Mark all alerts as resolved?', text: `All ${open}${open === PAGE ? '+' : ''} open alert${open === 1 ? '' : 's'} will be marked as resolved in your account only. Other users are not affected.`, ok: 'Mark all resolved' }))) return;
     try { const r = await api.send('PATCH', '/alerts/acknowledge-all'); load(); notify('success', `${r.resolved} alert${r.resolved === 1 ? '' : 's'} marked as resolved.`); }
     catch (e) { setErr(e.message); fail(e); }
   };
@@ -55,7 +55,7 @@ export default function Alerts() {
             </select>
           </label>
         </div></div>
-        <p className="muted small alert-legend"><span className="tag open">Open</span> not yet reviewed &nbsp; <span className="tag">Resolved</span> reviewed and closed. Anyone signed in can resolve an alert, and it closes for everyone.</p>
+        <p className="muted small alert-legend"><span className="tag open">Open</span> not yet reviewed &nbsp; <span className="tag">Resolved</span> reviewed by you. Resolving an alert only affects your own account.</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Date and time</th><th>Site</th><th>Metric</th><th>Alert</th><th>Status</th><th></th></tr></thead>

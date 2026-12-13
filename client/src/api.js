@@ -28,7 +28,7 @@ const session = () => { try { return localStorage.getItem('airsense_session') ||
 const auth = (h = {}) => ({ ...h, ...(getKey() && { 'x-staff-token': getKey() }), ...(session() && { Authorization: `Bearer ${session()}` }) });
 
 export const api = {
-  get: (path) => fetch(BASE + '/api' + path).then(handle),
+  get: (path) => fetch(BASE + '/api' + path, session() ? { headers: { Authorization: `Bearer ${session()}` } } : undefined).then(handle),
   send: (method, path, body) =>
     fetch(BASE + '/api' + path, { method, headers: auth({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).then(handle),
   form: (method, path, formData) => fetch(BASE + '/api' + path, { method, headers: auth(), body: formData }).then(handle),
