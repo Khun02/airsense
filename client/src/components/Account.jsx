@@ -179,10 +179,10 @@ export default function Settings({ user, setUser }) {
           </form>
           </div>
         </div>
-        <div className="panel account">
-          <h3>App preferences</h3>
-          <label className="check"><input type="checkbox" checked={bg} onChange={(e) => { setBg(e.target.checked); setLiveBg(e.target.checked); notify('info', e.target.checked ? 'Live weather background is on.' : 'Live weather background is off.'); }} /> Live weather background</label>
-          <p className="muted small">Shows the real sky at CTU Danao behind the pages. Turn it off for a plain background, which also saves battery on phones. Saved on this device only.</p>
+        <div className="panel account prefs">
+          <p className="muted">Turn it off for a plain background, which also saves battery on phones.</p>
+          <button type="button" role="switch" aria-checked={bg} aria-label="Live weather background" className={`switch${bg ? ' on' : ''}`}
+            onClick={() => { const v = !bg; setBg(v); setLiveBg(v); notify('info', v ? 'Live weather background is on.' : 'Live weather background is off.'); }}><i /></button>
         </div>
         <div className="panel account">
           <h3>{user.guest ? 'Keep this guest account' : 'Sign-in and security'}</h3>
