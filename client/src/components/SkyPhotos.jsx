@@ -9,7 +9,7 @@ import { getPosition, locationOn, supported } from '../location.js';
 export async function posts(path = '', body) {
   const res = await fetch(`${apiBase}/api/posts${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${token()}`, ...(body && { 'Content-Type': 'application/json' }) },
+    headers: { Authorization: `Bearer ${token()}`, ...(getKey() && { 'x-staff-token': getKey() }), ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));

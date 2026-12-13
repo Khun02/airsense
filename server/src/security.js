@@ -12,7 +12,7 @@ const same = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
 const STAFF_TTL = 30 * 60 * 1000;
 const sign = (exp) => crypto.createHmac('sha256', String(process.env.ADMIN_KEY || '')).update(`staff.${exp}`).digest('hex');
 export const makeStaffToken = () => { const exp = Date.now() + STAFF_TTL; return { token: `${exp}.${sign(exp)}`, expires_at: exp }; };
-const goodStaffToken = (t) => {
+export const goodStaffToken = (t) => {
   const [exp, sig] = String(t || '').split('.');
   if (!process.env.ADMIN_KEY || !exp || !sig || Number(exp) < Date.now()) return false;
   return same(sig, sign(exp));
@@ -34,6 +34,8 @@ export function requireKey(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   if (req.path === '/ai/insight') return next(); // public, but rate limited (see aiLimit)
   if (goodStaffToken(req.get('x-staff-token'))) return next();
+  // Any signed-in person may resolve alerts (the alerts route checks the session itself).
+  if (req.method === 'PATCH' && /^\/alerts\/(acknowledge-all|\d+\/acknowledge)$/.test(req.path) && req.get('authorization')) return next();
 
   const admin = process.env.ADMIN_KEY, device = process.env.DEVICE_KEY;
   if (!admin && !device) {

@@ -617,3 +617,6 @@ main { padding-bottom: 2.5rem; }
 .staff-box { max-width: 420px; display: grid; gap: 1rem; }
 .staff-box label { display: grid; gap: .35rem; font-weight: 600; }
 .chat-top select { min-width: 240px; }
+
+.alert-legend { margin: .6rem 0 .8rem; line-height: 2; }
+.filters { display: flex; align-items: end; gap: .8rem; flex-wrap: wrap; }

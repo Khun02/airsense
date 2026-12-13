@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import { pool } from '../db.js';
 import { placeFor } from '../cebu.js';
+import { goodStaffToken } from '../security.js';
 
 const r = Router();
 const q = async (sql, args) => (await pool.query(sql, args))[0];
@@ -61,9 +62,9 @@ r.post('/:id/react', h(async (req, res) => {
   res.json({ ok: true });
 }));
 r.post('/:id/delete', h(async (req, res) => {
-  const staff = process.env.ADMIN_KEY && req.body.key === process.env.ADMIN_KEY;
+  const staff = goodStaffToken(req.get('x-staff-token') || req.body?.key); // staff may delete any photo
   const done = await q('DELETE FROM sky_posts WHERE post_id = ? AND (user_id = ? OR ?)', [req.params.id, req.user.user_id, !!staff]);
-  if (!done.affectedRows) return res.status(403).json({ error: 'You can only delete your own photo.' });
+  if (!done.affectedRows) return res.status(403).json({ error: staff ? 'Photo not found.' : 'Only the uploader can delete this photo. Staff: unlock editing at /staff (it expires after 30 minutes) and try again.' });
   await q('DELETE FROM sky_comments WHERE post_id = ?', [req.params.id]);
   await q('DELETE FROM sky_reacts WHERE post_id = ?', [req.params.id]);
   res.json({ ok: true });

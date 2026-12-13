@@ -155,7 +155,10 @@ export default function Settings({ user, setUser }) {
     run(async () => { setUser(await call('/profile', f)); setMsg('Profile saved.'); notify('success', 'Profile saved.'); });
   };
   const logout = async () => {
-    if (user.guest && !(await confirmBox({ title: 'Log out of this guest account?', text: 'Guest accounts cannot be recovered. Your photos and comments stay, but you won’t be able to sign back in to this account.', ok: 'Log out', danger: true }))) return;
+    const ask = user.guest
+      ? { title: 'Log out of this guest account?', text: 'Guest accounts cannot be recovered. Your photos and comments stay, but you won’t be able to sign back in to this account.' }
+      : { title: 'Are you sure you want to log out?', text: `You are signed in as ${user.email || user.username}. You can log back in any time.` };
+    if (!(await confirmBox({ ...ask, ok: 'Log out', danger: true }))) return;
     run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); try { sessionStorage.removeItem('airsense-ai-chat'); localStorage.removeItem('airsense-ai-chat'); } catch { /* ignore */ } setUser(null); });
   };
   return (

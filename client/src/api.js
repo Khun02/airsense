@@ -24,7 +24,8 @@ async function handle(res) {
   return res.status === 204 ? null : res.json();
 }
 // The key is only sent with changes (POST/PUT/PATCH/DELETE); plain reads stay simple and cacheable.
-const auth = (h = {}) => (getKey() ? { ...h, 'x-staff-token': getKey() } : h);
+const session = () => { try { return localStorage.getItem('airsense_session') || ''; } catch { return ''; } };
+const auth = (h = {}) => ({ ...h, ...(getKey() && { 'x-staff-token': getKey() }), ...(session() && { Authorization: `Bearer ${session()}` }) });
 
 export const api = {
   get: (path) => fetch(BASE + '/api' + path).then(handle),
