@@ -93,6 +93,18 @@ export function AuthScreen({ path, go, onSignIn }) {
   const mode = path === '/register' ? 'register' : path === '/forgot' ? 'forgot' : 'login';
   const { msg, busy, run } = useTask();
   const done = (d) => { localStorage.setItem(KEY, d.token); onSignIn(d.user); };
+  // Guest sign-in with clear feedback: progress, success (with a tip) and a readable error.
+  const guest = async () => {
+    notify('info', 'Signing you in as a guest…', 2500);
+    try {
+      const d = await call('/guest', {});
+      done(d);
+      notify('success', `Welcome, ${d.user.username}! You’re signed in as a guest. Connect an email in Settings to keep this account.`, 7000);
+    } catch (e) {
+      notify('error', e?.message === 'Failed to fetch' ? 'Could not reach the server. It may be waking up, so try again in a few seconds.' : (e?.message || 'Guest sign-in failed. Please try again.'));
+      throw e;
+    }
+  };
   const title = { login: 'Log in', register: 'Create your account', forgot: 'Reset your password' }[mode];
   return (
     <main className="auth">
@@ -114,7 +126,7 @@ export function AuthScreen({ path, go, onSignIn }) {
             <p className="or">or</p>
             {msg && <p className="notice" role="alert">{msg}</p>}
             <Social key={mode} done={done} run={run} />
-            <button className="secondary" disabled={busy} onClick={() => run(async () => done(await call('/guest', {})))}>Sign in as guest</button>
+            <button className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(guest)}>{busy ? 'Signing you in as guest…' : 'Sign in as guest'}</button>
           </>)}
           <p className="switch">{mode === 'login' ? 'New to AirSense?' : 'Have an account?'} <button className="link" onClick={() => go(mode === 'login' ? '/register' : '/login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
           <p className="switch small">By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
