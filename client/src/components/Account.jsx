@@ -82,7 +82,7 @@ function EmailForm({ mode, email = '', done }) {
       {(mode !== 'forgot' || sent) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<Pw show={show} toggle={() => setShow(!show)} minLength={8} autoComplete={creating ? 'new-password' : 'current-password'} {...field('password')} /></label>}
       {creating && <label>Confirm password<Pw show={show} toggle={() => setShow(!show)} minLength={8} autoComplete="new-password" {...field('confirm')} /></label>}
       {sent && <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} {...field('code')} /></label>}
-      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : !sent ? (mode === 'register' ? 'Email me a verification code' : 'Email me a reset code') : mode === 'register' ? 'Create account' : 'Reset password'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : !sent ? (mode === 'register' ? 'Send verification code' : 'Email me a reset code') : mode === 'register' ? 'Create account' : 'Reset password'}</button>
       {sent && <button type="button" className="link" disabled={busy} onClick={() => run(request)}>Send a new code</button>}
       {sent && <button type="button" className="link" onClick={() => { setSent(false); setMsg(''); }}>Use a different email</button>}
     </form>
@@ -105,6 +105,15 @@ export function AuthScreen({ path, go, onSignIn }) {
       throw e;
     }
   };
+  // Warn before creating a guest account, because it cannot be recovered after logging out.
+  const askGuest = async () => {
+    const ok = await confirmBox({
+      title: 'Continue as a guest?',
+      text: 'Guest accounts are temporary. If you log out or clear your browser data, you cannot get this account back, and your photos and comments will no longer be linked to you. Connect an email later in Settings to keep it.',
+      ok: 'Continue as guest',
+    });
+    if (ok) run(guest);
+  };
   const title = { login: 'Log in', register: 'Create your account', forgot: 'Reset your password' }[mode];
   return (
     <main className="auth">
@@ -126,7 +135,7 @@ export function AuthScreen({ path, go, onSignIn }) {
             <p className="or">or</p>
             {msg && <p className="notice" role="alert">{msg}</p>}
             <Social key={mode} done={done} run={run} />
-            <button className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(guest)}>{busy ? 'Signing you in as guest…' : 'Sign in as guest'}</button>
+            <button className="secondary" disabled={busy} aria-busy={busy} onClick={askGuest}>{busy ? 'Signing you in as guest…' : 'Sign in as guest'}</button>
           </>)}
           <p className="switch">{mode === 'login' ? 'New to AirSense?' : 'Have an account?'} <button className="link" onClick={() => go(mode === 'login' ? '/register' : '/login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
           <p className="switch small">By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
