@@ -50,12 +50,13 @@ export function requireKey(req, res, next) {
 
 // Tiny in-memory limiter so strangers cannot burn the Gemini quota. 10 questions per IP per hour.
 const hits = new Map();
+// Keyed by the signed-in user (not the IP), so classmates on the same campus Wi-Fi do not share one allowance.
 export function aiLimit(req, res, next) {
-  const now = Date.now(), windowMs = 60 * 60 * 1000, max = 10;
-  const list = (hits.get(req.ip) || []).filter((t) => now - t < windowMs);
+  const id = `u${req.userId}`, now = Date.now(), windowMs = 60 * 60 * 1000, max = 10;
+  const list = (hits.get(id) || []).filter((t) => now - t < windowMs);
   if (list.length >= max) return res.status(429).json({ error: 'AI insight limit reached (10 per hour). Try again later.' });
   list.push(now);
-  hits.set(req.ip, list);
+  hits.set(id, list);
   next();
 }
 setInterval(() => { const cut = Date.now() - 3600000; for (const [ip, l] of hits) if (!l.some((t) => t > cut)) hits.delete(ip); }, 600000).unref();

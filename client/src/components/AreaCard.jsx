@@ -94,7 +94,7 @@ export default function AreaCard() {
             <div><dt>Temperature</dt><dd>{d.temperature == null ? '–' : `${d.temperature} °C`}</dd></div>
             <div><dt>Humidity</dt><dd>{d.humidity == null ? '–' : `${d.humidity}%`}</dd></div>
           </dl>
-          <p className="muted small area-note">Estimated for your area from Open-Meteo weather models, not from an AirSense sensor. Updated {new Date(d.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. <button type="button" className="link" onClick={run}>Refresh</button></p>
+          <p className="muted small area-note">Estimated for your area from Open-Meteo weather models, not the campus readings. Updated {new Date(d.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. <button type="button" className="link" onClick={run}>Refresh</button></p>
         </div>
       )}
     </section>

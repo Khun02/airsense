@@ -145,7 +145,7 @@ export default function App() {
               {Object.entries(ROUTES).map(([to, r]) => <Link key={to} to={to} go={go}>{r.label}</Link>)}
             </nav>
             <p><a href="/privacy">Privacy policy</a> | <a href="/terms">Terms and conditions</a></p>
-            <p>AirSense monitors air at Cebu Technological University – Danao Campus, Danao City, Cebu. Readings are for campus awareness and are not an official government advisory.</p>
+            <p>AirSense tracks air quality and weather for Cebu Technological University – Danao Campus, Danao City, Cebu. Readings are modelled data from Open-Meteo and MET Norway, not measurements from a physical sensor, and are not an official government advisory.</p>
           </footer>
         </div>
       </div>

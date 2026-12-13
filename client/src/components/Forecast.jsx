@@ -31,7 +31,7 @@ export default function Forecast({ className = '' }) {
   return (
     <article className={`site forecast ${className}`} aria-labelledby="forecast-h">
       <h3 id="forecast-h">5-day air quality forecast</h3>
-      <p className="muted small">Outlook for Danao City from a regional air quality model. It is not a reading from our sensor.</p>
+      <p className="muted small">Outlook for Danao City from a regional air quality model. It is a forecast, not a measured reading.</p>
       {!data && !err && <p className="muted" role="status">Loading forecast…</p>}
       {err && <p className="error" role="alert">{err}</p>}
       {days.length > 0 && (

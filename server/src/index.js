@@ -3,7 +3,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { UPLOAD_DIR, removeUpload } from './config.js';
-import { requireKey, aiLimit, staffLogin } from './security.js';
+import { requireKey, staffLogin } from './security.js';
 import { stream } from './realtime.js';
 import sites from './routes/sites.js';
 import readings from './routes/readings.js';
@@ -23,6 +23,7 @@ app.use((req, res, next) => (req.get('x-forwarded-proto') === 'http' ? res.redir
 
 // CORS_ORIGIN = your website address(es), comma separated. Empty = allow any (local development).
 const origins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+if (!origins.length && process.env.NODE_ENV === 'production') console.warn('WARNING: CORS_ORIGIN is empty, so any website can call this API. Set it to your Vercel address.');
 app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key', 'x-staff-token', 'Authorization'] }));
 app.use('/api/posts', express.json({ limit: '3mb' }), posts); // sky photos need a larger body limit
 app.use(express.json());
@@ -74,7 +75,7 @@ app.use('/api/alerts', alerts);
 app.use('/api/area', area);
 app.use('/api/dashboard', (_req, _res, next) => { collectIfDue().catch(() => {}); next(); }, dashboard); // a visitor also triggers a due reading
 app.use('/api/forecast', forecast);
-app.use('/api/ai', aiLimit, ai);
+app.use('/api/ai', ai); // signs-in required and rate limited inside the route
 
 app.use((err, req, res, _next) => {
   console.error(err);

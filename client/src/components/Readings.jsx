@@ -4,7 +4,6 @@ import { api, assetUrl } from '../api.js';
 import { useTick } from '../live.js';
 import { aqiBand, fmtDate } from '../util.js';
 import SkyCheck from './SkyCheck.jsx';
-import { posts } from './SkyPhotos.jsx';
 
 const PAGE = 100;
 const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', notes: '' };
@@ -12,8 +11,6 @@ const blank = { site_id: '', temperature: '', humidity: '', air_quality: '', not
 export default function Readings() {
   const [sites, setSites] = useState([]);
   const [rows, setRows] = useState([]);
-  const [sky_ids, setSkyIds] = useState(new Set());
-  useEffect(() => { posts().then((l) => setSkyIds(new Set(l.map((x) => x.reading_id)))).catch(() => {}); }, []);
   const [filter, setFilter] = useState({ site_id: '', from: '', to: '', source: '' });
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
@@ -131,7 +128,7 @@ export default function Readings() {
                   <td>{Number(r.temperature)} °C</td>
                   <td>{Number(r.humidity)}%</td>
                   <td><span className="dot" style={{ background: aqiBand(r.air_quality).color }} />{r.air_quality}</td>
-                  <td>{r.source === 'device' ? 'Open-Meteo' : 'Manual'}{r.photo_path || sky_ids.has(r.reading_id) ? ' + sky photo' : ''}</td>
+                  <td>{r.source === 'device' ? 'Open-Meteo' : 'Manual'}</td>
                   <td className="actions admin-only"><button className="ghost" onClick={() => edit(r)}>Edit</button><button className="danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
               ))}
