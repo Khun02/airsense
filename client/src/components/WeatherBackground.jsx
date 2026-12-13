@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { liveBgOn } from '../prefs.js';
 import { createWeatherEngine } from '../weatherEngine.js';
 import '../weather-bg.css';
 
@@ -61,8 +62,15 @@ function describe({ code, isDay, cover, wind, hour, mm, vis }) {
 
 export default function WeatherBackground() {
   const ref = useRef(null);
+  const [on, setOn] = useState(liveBgOn);
+  useEffect(() => {
+    const sync = () => setOn(liveBgOn());
+    window.addEventListener('airsense-prefs', sync);
+    return () => window.removeEventListener('airsense-prefs', sync);
+  }, []);
 
   useEffect(() => {
+    if (!on) return undefined; // live background turned off in Settings: plain sky colour only
     let engine;
     try { engine = createWeatherEngine(ref.current); } catch (e) { console.warn('Weather background off:', e); return undefined; }
     let stop = false;
@@ -104,7 +112,7 @@ export default function WeatherBackground() {
     const wake = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', wake);
     return () => { stop = true; clearInterval(t); clearInterval(s); document.removeEventListener('visibilitychange', wake); try { engine.destroy(); } catch { /* ignore */ } };
-  }, []);
+  }, [on]);
 
-  return <div ref={ref} className="wx-root" aria-hidden="true" />;
+  return <div ref={ref} className={`wx-root${on ? '' : ' wx-off'}`} aria-hidden="true" />;
 }

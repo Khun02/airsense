@@ -2,6 +2,7 @@ import { notify, fail, confirmBox } from '../notify.js';
 import { useEffect, useRef, useState } from 'react';
 import { apiBase, assetUrl } from '../api.js';
 import { allowed, choose } from './Legal.jsx';
+import { liveBgOn, setLiveBg } from '../prefs.js';
 
 const KEY = 'airsense_session', G = import.meta.env.VITE_GOOGLE_CLIENT_ID, F = import.meta.env.VITE_FACEBOOK_APP_ID;
 export const token = () => localStorage.getItem(KEY);
@@ -147,6 +148,7 @@ export function AuthScreen({ path, go, onSignIn }) {
 
 export default function Settings({ user, setUser }) {
   const [mode, setMode] = useState(null);
+  const [bg, setBg] = useState(liveBgOn);
   const { msg, setMsg, busy, run } = useTask();
   const done = (d) => { localStorage.setItem(KEY, d.token); setUser(d.user); setMode(null); setMsg('Saved.'); notify('success', 'Your sign-in details were saved.'); };
   const save = (e) => {
@@ -176,6 +178,11 @@ export default function Settings({ user, setUser }) {
             <button type="submit" disabled={busy}>Save profile</button>
           </form>
           </div>
+        </div>
+        <div className="panel account">
+          <h3>App preferences</h3>
+          <label className="check"><input type="checkbox" checked={bg} onChange={(e) => { setBg(e.target.checked); setLiveBg(e.target.checked); notify('info', e.target.checked ? 'Live weather background is on.' : 'Live weather background is off.'); }} /> Live weather background</label>
+          <p className="muted small">Shows the real sky at CTU Danao behind the pages. Turn it off for a plain background, which also saves battery on phones. Saved on this device only.</p>
         </div>
         <div className="panel account">
           <h3>{user.guest ? 'Keep this guest account' : 'Sign-in and security'}</h3>

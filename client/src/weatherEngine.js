@@ -137,7 +137,7 @@ function targets(p, edge) {
     uMoonVis: nt ? (1 - smooth(clamp((c - 0.55) / 0.4, 0, 1))) * (1 - rn) : 0,
     uStars: nt ? 1 - c : 0, uCover: c, uRain: rn, uFog: clamp(p.fog || 0, 0, 1),
     uWind: 0.014 + clamp(p.wind ?? 8, 0, 60) * 0.0011,
-    uVeil: nt ? 0.3 : 0.1, uVeilEdge: edge > 0.86 ? 2 : edge,
+    uVeil: 0, uVeilEdge: edge > 0.86 ? 2 : edge,
   };
 }
 
