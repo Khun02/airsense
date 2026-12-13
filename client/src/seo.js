@@ -39,7 +39,7 @@ function setMeta(selector, attr, value, create) {
 
 export function applySeo(path) {
   const legal = { '/privacy': ['Privacy policy', 'How AirSense collects, uses and protects your data.'], '/terms': ['Terms and conditions', 'The rules for using AirSense and posting sky photos.'], '/sky-photos': ['Sky photos', 'Sky photos shared by the CTU Danao Campus community.'] }[path];
-  const known = ROUTES[path] || (legal && { title: `${legal[0]} | AirSense`, description: legal[1] }) || (['/sky-photos', '/account', '/login', '/register', '/forgot'].includes(path) && { title: 'Account | AirSense', description: 'Sign in and manage your AirSense account.' });
+  const known = ROUTES[path] || (legal && { title: `${legal[0]} | AirSense`, description: legal[1] }) || (['/sky-photos', '/account', '/staff', '/login', '/register', '/forgot'].includes(path) && { title: 'Account | AirSense', description: 'Sign in and manage your AirSense account.' });
   const m = known || NOT_FOUND;
   const url = SITE + (path === '/' || !known ? '/' : path);
   document.title = m.title;
@@ -51,5 +51,5 @@ export function applySeo(path) {
   setMeta('meta[name="twitter:title"]', 'content', m.title);
   setMeta('meta[name="twitter:description"]', 'content', m.description);
   // Unknown addresses must not be indexed.
-  setMeta('meta[name="robots"]', 'content', known ? 'index, follow, max-image-preview:large' : 'noindex, follow');
+  setMeta('meta[name="robots"]', 'content', known && path !== '/staff' ? 'index, follow, max-image-preview:large' : 'noindex, follow');
 }

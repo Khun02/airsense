@@ -3,9 +3,18 @@ const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 export const apiBase = BASE;
 export const assetUrl = (p) => (p && p.startsWith('/') ? BASE + p : p); // uploaded photos live on the API server
 
-const KEY = 'airsense_admin_key';
-export const getKey = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
-export const setKey = (k) => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
+// Staff access: a signed token that expires in 30 minutes. It lives in sessionStorage only, so closing the tab locks editing.
+// (The raw admin key is never stored. Any key left in localStorage by the old version is removed here.)
+const KEY = 'airsense_staff_token';
+try { localStorage.removeItem('airsense_admin_key'); } catch { /* private mode */ }
+export const getKey = () => {
+  try {
+    const t = sessionStorage.getItem(KEY) || '';
+    if (t && Number(t.split('.')[0]) < Date.now()) { sessionStorage.removeItem(KEY); return ''; }
+    return t;
+  } catch { return ''; }
+};
+export const setKey = (k) => { try { k ? sessionStorage.setItem(KEY, k) : sessionStorage.removeItem(KEY); } catch { /* private mode */ } };
 
 async function handle(res) {
   if (!res.ok) {
@@ -15,7 +24,7 @@ async function handle(res) {
   return res.status === 204 ? null : res.json();
 }
 // The key is only sent with changes (POST/PUT/PATCH/DELETE); plain reads stay simple and cacheable.
-const auth = (h = {}) => (getKey() ? { ...h, 'x-api-key': getKey() } : h);
+const auth = (h = {}) => (getKey() ? { ...h, 'x-staff-token': getKey() } : h);
 
 export const api = {
   get: (path) => fetch(BASE + '/api' + path).then(handle),

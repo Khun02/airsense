@@ -51,10 +51,11 @@ export default function Dashboard() {
   const siteName = sites.find((s) => String(s.site_id) === siteId)?.site_name;
   const labels = sites.map((s) => s.site_name);
 
-  // Hour-of-day chart: always 00-23, with gaps where there is no data yet.
-  const byHour = Object.fromEntries((cmp?.hourly || []).map((h) => [h.hour, h]));
-  const hours = Array.from({ length: 24 }, (_, i) => i);
-  const hourData = (key) => hours.map((h) => (byHour[h] ? Number(byHour[h][key]) : null));
+  // Last 24 hours: one point per reading, labelled with the exact clock time (Philippine time).
+  const recent = cmp?.last24h || [];
+  const clock = (s) => new Date(String(s).includes('T') ? s : String(s).replace(' ', 'T')).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila' });
+  const recentLabels = recent.map((r) => clock(r.recorded_at));
+  const recentData = (key) => recent.map((r) => (r[key] == null ? null : Number(r[key])));
 
   const rows = p && [
     ['Temperature', '°C', 'temperature', 1],
@@ -186,17 +187,18 @@ export default function Dashboard() {
           <div className={many ? 'split' : 'hour-full'}>
             {many && weekChart}
             <div className="panel">
-              <h3>By hour of day (last 7 days)</h3>
+              <h3>Last 24 hours</h3>
+              {!recent.length && <p className="muted">No readings in the last 24 hours yet.</p>}
               <div className="chart-box"><Line
                 data={{
-                  labels: hours.map((h) => String(h).padStart(2, '0')),
+                  labels: recentLabels,
                   datasets: [
-                    { label: 'AQI', data: hourData('avg_aqi'), borderColor: '#B9482B', backgroundColor: '#B9482B', yAxisID: 'y', tension: 0.3, spanGaps: true },
-                    { label: 'Temp °C', data: hourData('avg_temperature'), borderColor: '#2E6B5C', backgroundColor: '#2E6B5C', yAxisID: 'y1', tension: 0.3, spanGaps: true },
-                    { label: 'Humidity %', data: hourData('avg_humidity'), borderColor: '#7FB2C2', backgroundColor: '#7FB2C2', yAxisID: 'y1', tension: 0.3, spanGaps: true },
+                    { label: 'AQI', data: recentData('air_quality'), borderColor: '#B9482B', backgroundColor: '#B9482B', yAxisID: 'y', tension: 0.3, spanGaps: true, pointRadius: 2 },
+                    { label: 'Temp °C', data: recentData('temperature'), borderColor: '#2E6B5C', backgroundColor: '#2E6B5C', yAxisID: 'y1', tension: 0.3, spanGaps: true, pointRadius: 2 },
+                    { label: 'Humidity %', data: recentData('humidity'), borderColor: '#7FB2C2', backgroundColor: '#7FB2C2', yAxisID: 'y1', tension: 0.3, spanGaps: true, pointRadius: 2 },
                   ],
                 }}
-                options={{ maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Hour (24h)' } }, y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
+                options={{ maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Time today (Philippine time)' }, ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 12 } }, y: { position: 'left', title: { display: true, text: 'AQI' } }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
               /></div>
             </div>
           </div>

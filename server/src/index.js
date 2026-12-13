@@ -3,7 +3,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { UPLOAD_DIR, removeUpload } from './config.js';
-import { requireKey, aiLimit } from './security.js';
+import { requireKey, aiLimit, staffLogin } from './security.js';
 import { stream } from './realtime.js';
 import sites from './routes/sites.js';
 import readings from './routes/readings.js';
@@ -23,7 +23,7 @@ app.use((req, res, next) => (req.get('x-forwarded-proto') === 'http' ? res.redir
 
 // CORS_ORIGIN = your website address(es), comma separated. Empty = allow any (local development).
 const origins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
-app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key', 'Authorization'] }));
+app.use(cors({ origin: origins.length ? origins : true, allowedHeaders: ['Content-Type', 'x-api-key', 'x-staff-token', 'Authorization'] }));
 app.use('/api/posts', express.json({ limit: '3mb' }), posts); // sky photos need a larger body limit
 app.use(express.json());
 
@@ -64,6 +64,7 @@ app.get('/api/collect', async (_req, res) => {
 
 app.get('/api/stream', stream); // real-time channel (Server-Sent Events)
 
+app.post('/api/staff/login', staffLogin); // staff key -> 30-minute token (5 tries / 15 min)
 app.use('/api/auth', auth); // user accounts: no admin key needed
 app.use('/api', requireKey);
 app.post('/api/auth/check', (_req, res) => res.json({ ok: true })); // only reachable with a valid key

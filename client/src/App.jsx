@@ -1,6 +1,7 @@
 import { notify } from './notify.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api, getKey, setKey } from './api.js';
+import Staff from './components/Staff.jsx';
 import { TickProvider, useLiveStream } from './live.js';
 import { ROUTES, applySeo } from './seo.js';
 import Legal, { isLegal } from './components/Legal.jsx';
@@ -67,9 +68,6 @@ export default function App() {
   const [admin, setAdmin] = useState(false);
   const [updated, setUpdated] = useState(stamp());
   useEffect(() => setUpdated(stamp()), [tick]);
-  const [asking, setAsking] = useState(false);
-  const [keyText, setKeyText] = useState('');
-  const [keyErr, setKeyErr] = useState('');
   const [user, setUser] = useState(token() ? undefined : null); // undefined = still checking
   useEffect(() => { if (token()) call('/me').then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { if (user && ['/login', '/register', '/forgot'].includes(path)) go('/'); }, [user, path]);
@@ -87,14 +85,14 @@ export default function App() {
   useEffect(() => { applySeo(path); document.getElementById('main')?.focus({ preventScroll: true }); }, [path]);
   // Is editing unlocked? (Also true on your own PC when no ADMIN_KEY is set.)
   useEffect(() => { api.send('POST', '/auth/check').then(() => setAdmin(true)).catch(() => setAdmin(false)); }, []);
+  // Lock automatically the moment the 30-minute staff token runs out.
+  useEffect(() => {
+    if (!admin || !getKey()) return;
+    const ms = Number(getKey().split('.')[0]) - Date.now();
+    const t = setTimeout(() => { setKey(''); setAdmin(false); notify('info', 'Staff session ended. Editing is locked.'); }, Math.max(ms, 0));
+    return () => clearTimeout(t);
+  }, [admin]);
 
-  async function unlock(e) {
-    e.preventDefault(); setKeyErr('');
-    setKey(keyText.trim());
-    try { await api.send('POST', '/auth/check'); setAdmin(true); setAsking(false); setKeyText(''); notify('success', 'Editing unlocked. Remember to lock it when you finish.'); }
-    catch (x) { setKey(''); setKeyErr(x.message); notify('error', 'That admin key was not accepted.'); }
-  }
-  const lock = () => { setKey(''); setAdmin(false); notify('info', 'Editing locked.'); };
   const wasLive = useRef(null);
   useEffect(() => {
     if (wasLive.current === true && !live) notify('warn', 'Live updates paused. Reconnecting… readings refresh every 30 seconds meanwhile.');
@@ -118,26 +116,18 @@ export default function App() {
               <Link key={to} to={to} go={go} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}><Icon to={to} />{r.label}</Link>
             ))}
             <Link to="/sky-photos" go={go} className={path === '/sky-photos' ? 'on' : ''} aria-current={path === '/sky-photos' ? 'page' : undefined}><Icon to="/sky-photos" />Sky photos</Link>
-            <Link to="/account" go={go} className={path === '/account' ? 'on' : ''} aria-current={path === '/account' ? 'page' : undefined}><Icon to="/account" />Settings</Link>
           </nav>
           <div className={`live ${live ? 'on' : ''}`} role="status">
             <strong>{live ? 'Live monitoring' : 'Reconnecting…'}</strong>
             <span>Last updated:<br />{updated}</span>
           </div>
-          <div className="unlock">
-            {admin && getKey() && <button className="ghost" onClick={lock}>Lock editing</button>}
-            {!admin && !asking && <button className="ghost" onClick={() => setAsking(true)}>Staff: unlock editing</button>}
-            {!admin && asking && (
-              <form onSubmit={unlock}>
-                <label>Admin key<input type="password" value={keyText} onChange={(e) => setKeyText(e.target.value)} autoComplete="current-password" required /></label>
-                {keyErr && <p className="error" role="alert">{keyErr}</p>}
-                <button type="submit">Unlock</button>
-              </form>
-            )}
-          </div>
         </aside>
         <div className="content">
           <div className="topright">
+            <a href="/account" className={`iconbtn${path === '/account' ? ' on' : ''}`} aria-label="Settings" title="Settings"
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go('/account'); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={P['/account']} /></svg>
+            </a>
             <a href="/alerts" className={`bell${path === '/alerts' ? ' on' : ''}`} aria-label={unseen ? `Alerts, ${unseen} new` : 'Alerts'} title="Alerts"
               onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openBell(); }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={P['/alerts']} /></svg>
@@ -147,7 +137,7 @@ export default function App() {
           </div>
           <main id="main" tabIndex={-1}>
             <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-              {path === '/account' ? <Settings user={user} setUser={(u) => { setUser(u); if (!u) go('/login'); }} /> : Page ? <Page /> : <NotFound go={go} />}
+              {path === '/staff' ? <Staff admin={admin} onChange={setAdmin} go={go} /> : path === '/account' ? <Settings user={user} setUser={(u) => { setUser(u); if (!u) go('/login'); }} /> : Page ? <Page /> : <NotFound go={go} />}
             </Suspense>
           </main>
           <footer className="foot">

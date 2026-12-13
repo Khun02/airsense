@@ -93,7 +93,7 @@ As of December 2026 Aiven has closed its free MySQL tier, PlanetScale has no fre
 ## Part 6. Connect the two
 1. Render > your service > **Environment** > set `CORS_ORIGIN` to your Vercel address (e.g. `https://airsense-ctu-danao.vercel.app`; add a second one after a comma if you also use a custom domain). Save, it redeploys.
 2. Open your Vercel site. The rail should say **Live: updates appear instantly**.
-3. Click **Staff: unlock editing**, enter `ADMIN_KEY`. Forms and Edit/Delete buttons appear. Visitors without the key can only look.
+3. Open `https://your-site/staff` (not linked anywhere), enter `ADMIN_KEY`. Editing unlocks for 30 minutes. Visitors without the key can only look.
 
 ## Part 7. Send live data
 **Demo data (once):** from your PC in `server`:

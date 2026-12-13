@@ -45,7 +45,7 @@ r.get('/compare', async (req, res, next) => {
   try {
     let siteId = req.query.site_id;
     if (!siteId) { const [[s]] = await pool.query('SELECT site_id FROM sites ORDER BY site_id LIMIT 1'); siteId = s?.site_id; }
-    if (!siteId) return res.json({ periods: null, hourly: [], over_limit: [] });
+    if (!siteId) return res.json({ periods: null, hourly: [], last24h: [], over_limit: [] });
 
     const windows = {
       today: 'recorded_at >= CURDATE()',
@@ -74,13 +74,19 @@ r.get('/compare', async (req, res, next) => {
        FROM readings WHERE site_id = ? AND recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
        GROUP BY HOUR(recorded_at) ORDER BY hour`, [siteId]);
 
+    // Detailed last 24 hours (every reading, newest 24h only) for the "Last 24 hours" chart.
+    const [last24h] = await pool.query(
+      `SELECT recorded_at, temperature, humidity, air_quality
+       FROM readings WHERE site_id = ? AND recorded_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+       ORDER BY recorded_at`, [siteId]);
+
     const [over_limit] = await pool.query(
       `SELECT a.metric, COUNT(*) AS times
        FROM alerts a JOIN readings r ON r.reading_id = a.reading_id
        WHERE r.site_id = ? AND r.recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
        GROUP BY a.metric`, [siteId]);
 
-    res.json({ periods, hourly, over_limit });
+    res.json({ periods, hourly, last24h, over_limit });
   } catch (e) { next(e); }
 });
 

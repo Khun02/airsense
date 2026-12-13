@@ -597,3 +597,23 @@ img, svg, canvas, video { max-width: 100%; }
   .topright { margin-inline: .6rem; }
   .topright .pill { font-size: .75rem; padding: .35rem .6rem; }
 }
+
+/* ===== Round 3: settings icon, bottom spacing, staff page, AI picker ===== */
+.iconbtn { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 2px 10px rgba(15,59,58,.08); color: var(--pine); }
+.iconbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn:hover, .iconbtn.on { background: var(--pine); color: #fff; }
+.topright { gap: .7rem; }
+.page-head { padding-right: 19rem; }
+@media (max-width: 820px) { .page-head { padding-right: 0; } }
+
+/* roomier footer */
+main { padding-bottom: 2.5rem; }
+.foot { margin: 2.5rem clamp(1rem, 3vw, 2.5rem) 2rem; padding: 1.6rem 1.75rem; line-height: 1.7; font-size: .9rem; }
+.foot nav { gap: 1.4rem; margin-bottom: 1rem; }
+.foot p + p { margin-top: .6rem; }
+.foot p { max-width: 75ch; }
+
+.staff-box { max-width: 420px; display: grid; gap: 1rem; }
+.staff-box label { display: grid; gap: .35rem; font-weight: 600; }
+.chat-top select { min-width: 240px; }

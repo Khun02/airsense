@@ -135,7 +135,7 @@ export default function Settings({ user, setUser }) {
   };
   const logout = async () => {
     if (user.guest && !(await confirmBox({ title: 'Log out of this guest account?', text: 'Guest accounts cannot be recovered. Your photos and comments stay, but you won’t be able to sign back in to this account.', ok: 'Log out', danger: true }))) return;
-    run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); setUser(null); });
+    run(async () => { await call('/logout', {}); localStorage.removeItem(KEY); try { sessionStorage.removeItem('airsense-ai-chat'); localStorage.removeItem('airsense-ai-chat'); } catch { /* ignore */ } setUser(null); });
   };
   return (
     <section>
